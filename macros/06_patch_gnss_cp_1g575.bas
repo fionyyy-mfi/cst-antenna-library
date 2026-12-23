@@ -1,6 +1,9 @@
 '#Language "WWB-COM"
-' Patch GNSS L1 1,575 GHz, polarisasi sirkular (corner truncated), RT5880 1,575 mm.
-' Status: BELUM DISIMULASI. Dimensi awal dari tools/patch_calc.py, tuning di CST.
+' Patch GNSS L1 1,57542 GHz, RHCP, RT5880 1,575 mm.
+' Patch persegi dengan dua sudut diagonal (+x+y dan -x-y) dipotong, dicatu di tengah sisi -y
+' lewat transformer 1/4 lambda. Potong pasangan sudut yang lain untuk LHCP.
+' Status: disimulasi di CST 2025 (Lp 61,88, Ct 3,58): S11 -25 dB, axial ratio 2,0 dB di 1,57542 GHz.
+' Dimensi awal dari tools/patch_cp_calc.py 1.57542 2.2 1.575 0.0009
 ' Jalankan di project CST MWS BARU yang kosong. Satuan mm dan GHz.
 
 Option Explicit
@@ -26,15 +29,16 @@ Sub Main ()
     s = ""
     s = s & "MakeSureParameterExists ""h"", ""1.575""" & vbLf
     s = s & "MakeSureParameterExists ""t"", ""0.035""" & vbLf
-    s = s & "MakeSureParameterExists ""Wp"", ""75.24""" & vbLf
-    s = s & "MakeSureParameterExists ""Lp"", ""63.45""" & vbLf
+    s = s & "MakeSureParameterExists ""Lp"", ""61.88""" & vbLf
+    s = s & "MakeSureParameterExists ""Ct"", ""3.58""" & vbLf
+    s = s & "MakeSureParameterExists ""Wt"", ""1.84""" & vbLf
+    s = s & "MakeSureParameterExists ""Lt"", ""35.67""" & vbLf
     s = s & "MakeSureParameterExists ""Wf"", ""4.85""" & vbLf
-    s = s & "MakeSureParameterExists ""y0"", ""18""" & vbLf
-    s = s & "MakeSureParameterExists ""g"", ""1.5""" & vbLf
-    s = s & "MakeSureParameterExists ""Ws"", ""100""" & vbLf
-    s = s & "MakeSureParameterExists ""Ls"", ""100"""
-    s = s & "MakeSureParameterExists ""Ct"", ""6"""  & vbLf
-    ' Ct: sisi kotak pemotong sudut, sumber polarisasi sirkular
+    s = s & "MakeSureParameterExists ""Lf"", ""15""" & vbLf
+    s = s & "MakeSureParameterExists ""Ws"", ""110""" & vbLf
+    s = s & "MakeSureParameterExists ""m"", ""20""" & vbLf
+    ' Lp: sisi patch, geser frekuensi. Ct: sisi kotak pemotong sudut, atur axial ratio.
+    ' Wt, Lt: transformer, atur S11. Lf: saluran 50 ohm. m: sisa papan di sisi +y.
     AddToHistory "define parameters", s
 
     s = ""
@@ -169,7 +173,7 @@ Sub Main ()
     s = s & "    .Component ""Antenna""" & vbLf
     s = s & "    .Material ""Copper (annealed)""" & vbLf
     s = s & "    .Xrange ""-Ws/2"", ""Ws/2""" & vbLf
-    s = s & "    .Yrange ""-Ls/2"", ""Ls/2""" & vbLf
+    s = s & "    .Yrange ""-(Lp/2+Lt+Lf)"", ""Lp/2+m""" & vbLf
     s = s & "    .Zrange ""-t"", ""0""" & vbLf
     s = s & "    .Create" & vbLf
     s = s & "End With" & vbLf
@@ -180,7 +184,7 @@ Sub Main ()
     s = s & "    .Component ""Antenna""" & vbLf
     s = s & "    .Material ""Rogers RT-duroid 5880 (lossy)""" & vbLf
     s = s & "    .Xrange ""-Ws/2"", ""Ws/2""" & vbLf
-    s = s & "    .Yrange ""-Ls/2"", ""Ls/2""" & vbLf
+    s = s & "    .Yrange ""-(Lp/2+Lt+Lf)"", ""Lp/2+m""" & vbLf
     s = s & "    .Zrange ""0"", ""h""" & vbLf
     s = s & "    .Create" & vbLf
     s = s & "End With" & vbLf
@@ -192,49 +196,54 @@ Sub Main ()
     s = s & "    .Name ""Patch1""" & vbLf
     s = s & "    .Component ""Antenna""" & vbLf
     s = s & "    .Material ""Copper (annealed)""" & vbLf
-    s = s & "    .Xrange ""0-Wp/2"", ""0+Wp/2""" & vbLf
+    s = s & "    .Xrange ""-Lp/2"", ""Lp/2""" & vbLf
     s = s & "    .Yrange ""-Lp/2"", ""Lp/2""" & vbLf
     s = s & "    .Zrange ""h"", ""h+t""" & vbLf
     s = s & "    .Create" & vbLf
     s = s & "End With" & vbLf
-    s = s & "" & vbLf
     s = s & "With Brick" & vbLf
     s = s & "    .Reset" & vbLf
     s = s & "    .Name ""Cut1""" & vbLf
     s = s & "    .Component ""Antenna""" & vbLf
     s = s & "    .Material ""Vacuum""" & vbLf
-    s = s & "    .Xrange ""0-(Wf/2+g)"", ""0+(Wf/2+g)""" & vbLf
-    s = s & "    .Yrange ""-Lp/2"", ""-Lp/2+y0""" & vbLf
-    s = s & "    .Zrange ""h"", ""h+t""" & vbLf
-    s = s & "    .Create" & vbLf
-    s = s & "End With" & vbLf
-    s = s & "" & vbLf
-    s = s & "Solid.Subtract ""Antenna:Patch1"", ""Antenna:Cut1""" & vbLf
-    s = s & "" & vbLf
-    s = s & "With Brick" & vbLf
-    s = s & "    .Reset" & vbLf
-    s = s & "    .Name ""CornerCut""" & vbLf
-    s = s & "    .Component ""Antenna""" & vbLf
-    s = s & "    .Material ""Vacuum""" & vbLf
-    s = s & "    .Xrange ""Wp/2-Ct"", ""Wp/2""" & vbLf
+    s = s & "    .Xrange ""Lp/2-Ct"", ""Lp/2""" & vbLf
     s = s & "    .Yrange ""Lp/2-Ct"", ""Lp/2""" & vbLf
     s = s & "    .Zrange ""h"", ""h+t""" & vbLf
     s = s & "    .Create" & vbLf
     s = s & "End With" & vbLf
-    s = s & "" & vbLf
-    s = s & "Solid.Subtract ""Antenna:Patch1"", ""Antenna:CornerCut""" & vbLf
-    s = s & "" & vbLf
+    s = s & "Solid.Subtract ""Antenna:Patch1"", ""Antenna:Cut1""" & vbLf
+    s = s & "With Brick" & vbLf
+    s = s & "    .Reset" & vbLf
+    s = s & "    .Name ""Cut2""" & vbLf
+    s = s & "    .Component ""Antenna""" & vbLf
+    s = s & "    .Material ""Vacuum""" & vbLf
+    s = s & "    .Xrange ""-Lp/2"", ""-Lp/2+Ct""" & vbLf
+    s = s & "    .Yrange ""-Lp/2"", ""-Lp/2+Ct""" & vbLf
+    s = s & "    .Zrange ""h"", ""h+t""" & vbLf
+    s = s & "    .Create" & vbLf
+    s = s & "End With" & vbLf
+    s = s & "Solid.Subtract ""Antenna:Patch1"", ""Antenna:Cut2""" & vbLf
+    s = s & "With Brick" & vbLf
+    s = s & "    .Reset" & vbLf
+    s = s & "    .Name ""Trafo""" & vbLf
+    s = s & "    .Component ""Antenna""" & vbLf
+    s = s & "    .Material ""Copper (annealed)""" & vbLf
+    s = s & "    .Xrange ""-Wt/2"", ""Wt/2""" & vbLf
+    s = s & "    .Yrange ""-(Lp/2+Lt)"", ""-Lp/2""" & vbLf
+    s = s & "    .Zrange ""h"", ""h+t""" & vbLf
+    s = s & "    .Create" & vbLf
+    s = s & "End With" & vbLf
+    s = s & "Solid.Add ""Antenna:Patch1"", ""Antenna:Trafo""" & vbLf
     s = s & "With Brick" & vbLf
     s = s & "    .Reset" & vbLf
     s = s & "    .Name ""Feed1""" & vbLf
     s = s & "    .Component ""Antenna""" & vbLf
     s = s & "    .Material ""Copper (annealed)""" & vbLf
-    s = s & "    .Xrange ""0-Wf/2"", ""0+Wf/2""" & vbLf
-    s = s & "    .Yrange ""-Ls/2"", ""-Lp/2+y0""" & vbLf
+    s = s & "    .Xrange ""-Wf/2"", ""Wf/2""" & vbLf
+    s = s & "    .Yrange ""-(Lp/2+Lt+Lf)"", ""-(Lp/2+Lt)""" & vbLf
     s = s & "    .Zrange ""h"", ""h+t""" & vbLf
     s = s & "    .Create" & vbLf
     s = s & "End With" & vbLf
-    s = s & "" & vbLf
     s = s & "Solid.Add ""Antenna:Patch1"", ""Antenna:Feed1""" & vbLf
     AddToHistory "patch 1", s
 
@@ -253,7 +262,7 @@ Sub Main ()
     s = s & "    .PortOnBound ""True""" & vbLf
     s = s & "    .ClipPickedPortToBound ""False""" & vbLf
     s = s & "    .Xrange ""0-(Wf/2+4*h)"", ""0+(Wf/2+4*h)""" & vbLf
-    s = s & "    .Yrange ""-Ls/2"", ""-Ls/2""" & vbLf
+    s = s & "    .Yrange ""-(Lp/2+Lt+Lf)"", ""-(Lp/2+Lt+Lf)""" & vbLf
     s = s & "    .Zrange ""-t"", ""6*h""" & vbLf
     s = s & "    .XrangeAdd ""0.0"", ""0.0""" & vbLf
     s = s & "    .YrangeAdd ""0.0"", ""0.0""" & vbLf
@@ -266,10 +275,58 @@ Sub Main ()
     s = ""
     s = s & "With Monitor" & vbLf
     s = s & "    .Reset" & vbLf
-    s = s & "    .Name ""farfield (f=1.575)""" & vbLf
+    s = s & "    .Name ""farfield (f=1.56)""" & vbLf
     s = s & "    .Domain ""Frequency""" & vbLf
     s = s & "    .FieldType ""Farfield""" & vbLf
-    s = s & "    .MonitorValue ""1.575""" & vbLf
+    s = s & "    .MonitorValue ""1.56""" & vbLf
+    s = s & "    .Create" & vbLf
+    s = s & "End With" & vbLf
+    s = s & "With Monitor" & vbLf
+    s = s & "    .Reset" & vbLf
+    s = s & "    .Name ""farfield (f=1.565)""" & vbLf
+    s = s & "    .Domain ""Frequency""" & vbLf
+    s = s & "    .FieldType ""Farfield""" & vbLf
+    s = s & "    .MonitorValue ""1.565""" & vbLf
+    s = s & "    .Create" & vbLf
+    s = s & "End With" & vbLf
+    s = s & "With Monitor" & vbLf
+    s = s & "    .Reset" & vbLf
+    s = s & "    .Name ""farfield (f=1.57)""" & vbLf
+    s = s & "    .Domain ""Frequency""" & vbLf
+    s = s & "    .FieldType ""Farfield""" & vbLf
+    s = s & "    .MonitorValue ""1.57""" & vbLf
+    s = s & "    .Create" & vbLf
+    s = s & "End With" & vbLf
+    s = s & "With Monitor" & vbLf
+    s = s & "    .Reset" & vbLf
+    s = s & "    .Name ""farfield (f=1.57542)""" & vbLf
+    s = s & "    .Domain ""Frequency""" & vbLf
+    s = s & "    .FieldType ""Farfield""" & vbLf
+    s = s & "    .MonitorValue ""1.57542""" & vbLf
+    s = s & "    .Create" & vbLf
+    s = s & "End With" & vbLf
+    s = s & "With Monitor" & vbLf
+    s = s & "    .Reset" & vbLf
+    s = s & "    .Name ""farfield (f=1.58)""" & vbLf
+    s = s & "    .Domain ""Frequency""" & vbLf
+    s = s & "    .FieldType ""Farfield""" & vbLf
+    s = s & "    .MonitorValue ""1.58""" & vbLf
+    s = s & "    .Create" & vbLf
+    s = s & "End With" & vbLf
+    s = s & "With Monitor" & vbLf
+    s = s & "    .Reset" & vbLf
+    s = s & "    .Name ""farfield (f=1.585)""" & vbLf
+    s = s & "    .Domain ""Frequency""" & vbLf
+    s = s & "    .FieldType ""Farfield""" & vbLf
+    s = s & "    .MonitorValue ""1.585""" & vbLf
+    s = s & "    .Create" & vbLf
+    s = s & "End With" & vbLf
+    s = s & "With Monitor" & vbLf
+    s = s & "    .Reset" & vbLf
+    s = s & "    .Name ""farfield (f=1.59)""" & vbLf
+    s = s & "    .Domain ""Frequency""" & vbLf
+    s = s & "    .FieldType ""Farfield""" & vbLf
+    s = s & "    .MonitorValue ""1.59""" & vbLf
     s = s & "    .Create" & vbLf
     s = s & "End With" & vbLf
     AddToHistory "monitor", s

@@ -1,6 +1,6 @@
 '#Language "WWB-COM"
 ' Array 1x4 patch 2,4 GHz, satu port per elemen, jarak d = 0,5 lambda.
-' Status: BELUM disimulasi. Elemennya sama dengan 01.
+' Status: disimulasi di CST 2025. Elemen 01 dengan Lp 40,57 (di array, 40,98 beresonansi di 2,376 GHz).
 ' Jalankan di project CST MWS BARU yang kosong. Satuan mm dan GHz.
 
 Option Explicit
@@ -27,7 +27,7 @@ Sub Main ()
     s = s & "MakeSureParameterExists ""h"", ""1.575""" & vbLf
     s = s & "MakeSureParameterExists ""t"", ""0.035""" & vbLf
     s = s & "MakeSureParameterExists ""Wp"", ""49.38""" & vbLf
-    s = s & "MakeSureParameterExists ""Lp"", ""40.98""" & vbLf
+    s = s & "MakeSureParameterExists ""Lp"", ""40.57""" & vbLf
     s = s & "MakeSureParameterExists ""Wf"", ""4.96""" & vbLf
     s = s & "MakeSureParameterExists ""y0"", ""14""" & vbLf
     s = s & "MakeSureParameterExists ""g"", ""1.5""" & vbLf

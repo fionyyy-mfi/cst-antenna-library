@@ -9,18 +9,41 @@ Kumpulan antena parametrik untuk CST Studio Suite, dibuat supaya mahasiswa Tekni
 | Macro | Antena | Frekuensi | Status |
 |---|---|---|---|
 | `01_patch_2g4_inset.bas` | Patch inset-fed, RT5880 | 2,4 GHz | Dimensi sudah disimulasi di CST 2025 |
-| `02_patch_array_1x4_2g4.bas` | Array 1x4, satu port per elemen | 2,4 GHz | **Belum disimulasi** |
+| `02_patch_array_1x4_2g4.bas` | Array 1x4, satu port per elemen | 2,4 GHz | Disimulasi di CST 2025 |
 | `03_dipole_921.bas` | Dipole setengah gelombang | 921 MHz | Dimensi dicek dengan NEC2 |
 | `04_yagi3_921.bas` | Yagi 3 elemen | 921 MHz | Dimensi dicek dengan NEC2 |
-| `05_vivaldi_antipodal_uwb.bas` | Vivaldi antipodal, FR4 | target UWB | **Belum disimulasi**, titik awal optimasi |
-| `06_patch_gnss_cp_1g575.bas` | Patch GNSS L1, polarisasi sirkular (sudut dipotong) | 1,575 GHz | **Belum disimulasi**, dimensi dari `patch_calc.py` |
-| `07_helix_aksial.bas` | Helical mode aksial 5 lilitan + transformer 1/4 lambda | 437 MHz | **Belum disimulasi**, dimensi dari `helix_calc.py` |
-| `08_patch_gnss_cp_sweep.bas` | Patch GNSS L1, polarisasi sirkular (sweep `Ct`: 3, 6, 9 mm) | 1,575 GHz | **Belum disimulasi**, varian sweep dari macro 06 |
+| `05_vivaldi_antipodal_uwb.bas` | Vivaldi antipodal, FR4 | 2,34 sampai 9 GHz | S11 disimulasi di CST 2025, pola arah pancar belum |
+| `06_patch_gnss_cp_1g575.bas` | Patch GNSS L1 RHCP (persegi, dua sudut diagonal dipotong) | 1,57542 GHz | Disimulasi dan dituning di CST 2025 |
+| `07_helix_aksial.bas` | Helical mode aksial 5 lilitan RHCP + transformer 1/4 lambda | 437 MHz | Disimulasi di CST 2025, matching masih pas-pasan |
+| `08_patch_gnss_cp_sweep.bas` | Macro 06 + sweep `Ct` 3 sampai 4,5 mm | 1,57542 GHz | Blok sweep belum dijalankan |
 | `tools/helix_calc.py` | Helical mode aksial (dimensi awal, rumus Kraus) | 437 MHz atau 2,4 GHz | Kalkulator dimensi awal (macro 437 MHz di `07_helix_aksial.bas`) |
 
-File macro-nya sendiri belum dijalankan ulang di CST. Kalau ada baris yang error, buka issue dan sertakan pesan errornya.
+Macro 02, 05, 06, dan 07 dijalankan langsung di CST 2025 lewat `JALANKAN_CST.bat`. Kalau ada baris yang error di versi lain, buka issue dan sertakan pesan errornya.
 
 ## Hasil
+
+### Patch GNSS L1 polarisasi sirkular (CST)
+
+![Patch GNSS](docs/gnss_cp.png)
+
+| Di 1,57542 GHz | Hitungan awal | Setelah tuning |
+|---|---|---|
+| Sisi patch `Lp` | 63,35 mm | 61,88 mm |
+| S11 | -2,5 dB | -25,0 dB |
+| Axial ratio | 19,3 dB | 2,0 dB |
+| Gain realized RHCP | 0,2 dBic | 6,7 dBic |
+
+Kalkulator `patch_cp_calc.py` meleset 2,4% pada sisi patch. Potongan sudut `Ct` 3,58 mm dari kalkulator langsung dipakai. Pita S11 -10 dB adalah 1,557 sampai 1,590 GHz, tapi axial ratio di bawah 3 dB hanya sekitar 1,569 sampai 1,577 GHz (interpolasi antar titik 5 MHz). Jadi yang membatasi antena ini adalah polarisasinya, bukan matching. Lebar itu cukup untuk sinyal L1 C/A, tapi toleransi fabrikasinya sempit.
+
+### Array, Vivaldi, dan helical (CST)
+
+![S11 CST](docs/s11_cst.png)
+
+| | Hasil |
+|---|---|
+| Array 1x4 | S11 di bawah -23 dB di 2,4 GHz, kopling antar elemen bersebelahan -14,2 dB |
+| Vivaldi | S11 di bawah -10 dB dari 2,34 sampai 9 GHz (batas atas simulasi), paling tipis -10,2 dB di sekitar 3,5 GHz |
+| Helical 437 MHz | Gain realized 11,3 dBic (rumus Kraus: 12,7), axial ratio 2,3 dB, RHCP, S11 -10,1 dB |
 
 ### Patch 2,4 GHz (CST)
 
@@ -48,7 +71,7 @@ Model NEC2 memakai kawat tanpa rugi di ruang bebas, tanpa boom, balun, dan kabel
 
 ## Catatan helical
 
-`tools/helix_calc.py` menghitung keliling, jarak lilitan, panjang aksial, dan ground plane. Gain dan HPBW itu perkiraan dari rumus Kraus. Impedansi sekitar 140 ohm, jadi butuh transformer atau tuning di CST. Macro 437 MHz tersedia di `macros/07_helix_aksial.bas` (**Belum disimulasi**), dibuat dengan `AnalyticalCurve` + `SweepCurve` dan transformer strip 1/4 lambda.
+`tools/helix_calc.py` menghitung keliling, jarak lilitan, panjang aksial, dan ground plane. Gain dan HPBW itu perkiraan dari rumus Kraus. Impedansi sekitar 140 ohm, jadi butuh transformer. Hasil CST di 437 MHz: gain 11,3 dBic, 1,4 dB di bawah perkiraan. S11 hanya -10,1 dB, jadi transformer masih perlu dituning. Macro-nya `macros/07_helix_aksial.bas`, dibuat dengan `AnalyticalCurve` + `SweepCurve` dan transformer strip 1/4 lambda.
 
 ## Cara membandingkan hasil
 
@@ -62,7 +85,9 @@ Repo ini nggak menyertakan file project `.cst` karena file itu biner dan hanya t
    - `python tools/cst_to_s1p.py "NamaProject/Result/Storage.sdb" keluaran` untuk CST 2025 dengan 1 port.
 5. Bandingkan dengan `.s1p` di `results/`, atau plot dengan `matlab/plot_s11.m`.
 
-Hasil dari macro 06 belum ada di `results/` karena belum dibandingkan dengan simulasi lengkap. Kalau lo menjalankan dan mau menambahkannya, taruh di `results/cp_gnss_1g575/` dengan nama file yang jelas, lalu tulis angkanya di README.
+## Simulasi otomatis
+
+Klik dua kali `JALANKAN_CST.bat` (Windows, CST 2025). Skrip `tools/run_cst.py` mengirim macro ke CST lewat antarmuka Python resminya, menjalankan solver, lalu menyimpan S-parameter dan farfield ke `results/`. Patch GNSS dituning otomatis: `Lp` untuk frekuensi, lalu `Ct` untuk axial ratio. Kalau CST terpasang di folder lain, atur variabel `CST_DIR`.
 
 ## Cara pakai
 
@@ -89,6 +114,7 @@ Untuk array, gabungkan farfield keempat port lewat **Combine Results**. Beri bed
 ```bash
 pip install -r requirements.txt
 python tools/patch_calc.py 2.4 2.2 1.575                       # f (GHz), er, h (mm)
+python tools/patch_cp_calc.py 1.57542 2.2 1.575 0.0009        # patch RHCP: f, er, h, tan delta
 python tools/cst_to_s1p.py "Project/Result/Storage.sdb" hasil  # S11 dari project CST ke Touchstone
 python tools/wire_nec.py                                       # cek dipole dan Yagi
 python tools/test_tools.py

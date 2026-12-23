@@ -1,0 +1,168 @@
+"""Jalankan macro di CST 2025 lewat antarmuka Python resminya, lalu simpan S-parameter dan farfield.
+
+Dipanggil oleh JALANKAN_CST.bat. Project disimpan di cst_projects/, hasil di results/<nama>/.
+Patch GNSS (macro 06) dituning otomatis: Lp untuk frekuensi, lalu Ct untuk axial ratio.
+"""
+import csv
+import math
+import re
+import sys
+import time
+import traceback
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PROJECTS, RESULTS = ROOT / "cst_projects", ROOT / "results"
+F0 = 1.57542
+
+
+def baca_macro(path):
+    """Macro .bas -> [(judul, kode VBA)] seperti yang dikirim ke History List."""
+    history, s = [], ""
+    for no, baris in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        baris = baris.strip()
+        if baris == 's = ""':
+            s = ""
+        elif m := re.fullmatch(r's = s & "((?:[^"]|"")*)"( & vbLf)?', baris):
+            s += m[1].replace('""', '"') + ("\n" if m[2] else "")
+        elif m := re.fullmatch(r'AddToHistory "(.*)", s', baris):
+            history.append((m[1], s))
+        elif baris.startswith("s = "):
+            raise ValueError(f"{path.name}:{no} tidak dikenali: {baris}")
+    return history
+
+
+def ganti_param(history, param):
+    keluar = []
+    for judul, kode in history:
+        for k, v in param.items():
+            kode = re.sub(rf'(MakeSureParameterExists "{k}", )"[^"]*"', rf'\g<1>"{v:.4f}"', kode)
+        keluar.append((judul, kode))
+    return keluar
+
+
+def vba_farfield(monitor, keluaran):
+    """VBA: tulis gain realized, komponen RHCP/LHCP, dan axial ratio di sumbu z."""
+    baris = ["Sub Main", "On Error Resume Next", f'Open "{keluaran}" For Output As #1',
+             'Print #1, "monitor;abs;rhcp;lhcp;axial_ratio;error"', "Dim a As Double, r As Double, l As Double, x As Double"]
+    for m in monitor:
+        nama = f"{m} [1]"
+        baris += ["a = 0: r = 0: l = 0: x = 0", "Err.Clear", f'SelectTreeItem "Farfields\\{nama}"',
+                  'FarfieldPlot.SetPlotMode "realized gain"', 'FarfieldPlot.SetScaleLinear "True"', "FarfieldPlot.Plot"]
+        for v, komponen in (("a", "Spherical abs"), ("r", "Spherical circular right abs"),
+                            ("l", "Spherical circular left abs"), ("x", "Spherical circular axialratio")):
+            baris.append(f'{v} = FarfieldPlot.CalculatePoint(0, 0, "{komponen}", "{nama}")')
+        baris.append(f'Print #1, "{m};" & Str(a) & ";" & Str(r) & ";" & Str(l) & ";" & Str(x) & ";" & Err.Description')
+    return "\n".join(baris + ["Close #1", "End Sub"])
+
+
+def simulasi(de, cst_results, macro, nama, param=None):
+    """-> {'s': {'S1,1': (f, S)}, 'ff': [baris csv]}"""
+    history = ganti_param(baca_macro(macro), param or {})
+    prj = de.new_mws()
+    try:
+        for judul, kode in history:
+            prj.model3d.add_to_history(judul, kode)
+        file = PROJECTS / f"{nama}.cst"
+        prj.save(str(file), allow_overwrite=True)
+        t = time.time()
+        prj.model3d.run_solver()
+        print(f"  solver selesai, {time.time() - t:.0f} detik", flush=True)
+
+        out = RESULTS / macro.stem
+        out.mkdir(parents=True, exist_ok=True)
+        monitor = re.findall(r'\.Name "(farfield[^"]*)"', "\n".join(k for _, k in history))
+        ff_csv = out / f"{nama}_farfield.csv"
+        kode = vba_farfield(monitor, ff_csv)
+        jalankan = prj.model3d._execute_vba_code   # dipakai juga oleh pustaka CST sendiri
+        ff = []
+        if monitor:
+            try:
+                jalankan(kode)
+                ff = list(csv.DictReader(ff_csv.open(), delimiter=";"))
+            except Exception:
+                print("  farfield tidak terbaca:\n" + traceback.format_exc())
+        prj.save()
+
+        s = {}
+        r3d = cst_results.ProjectFile(str(file), allow_interactive=True).get_3d()
+        for item in r3d.get_tree_items():
+            if m := re.fullmatch(r"1D Results\\S-Parameters\\(S\d+,\d+)", item):
+                r = r3d.get_result_item(item)
+                s[m[1]] = list(r.get_xdata()), [complex(v) for v in r.get_ydata()]
+        for k, (f, y) in s.items():
+            with open(out / f"{nama}_{k.replace(',', '_')}.txt", "w") as o:
+                o.write(f"! {k} dari CST, acuan 50 ohm. Kolom: f_GHz real imag\n")
+                o.writelines(f"{a:.6f} {b.real:.8f} {b.imag:.8f}\n" for a, b in zip(f, y))
+        if not s:
+            raise RuntimeError("S-parameter kosong, solver kemungkinan gagal. Lihat pesan di CST.")
+        return {"s": s, "ff": ff}
+    finally:
+        prj.close()
+
+
+def ar_db(rhcp, lhcp):
+    """Axial ratio dari gain linear (daya), jadi diakar dulu menjadi amplitudo."""
+    r, l = math.sqrt(rhcp), math.sqrt(lhcp)
+    return 20 * math.log10((r + l) / max(abs(r - l), 1e-9))
+
+
+def tuning_gnss(sim):
+    """sim(param, nama) -> hasil. Maksimal 6 simulasi."""
+    lp, ct, arah, terbaik = 63.35, 3.58, 0.3, (float("inf"), 0)
+    for i in range(1, 7):
+        h = sim({"Lp": lp, "Ct": ct}, f"run{i}")
+        f, s = h["s"]["S1,1"]
+        s11 = 20 * math.log10(abs(s[min(range(len(f)), key=lambda k: abs(f[k] - F0))]))
+        titik = [(float(re.search(r"f=([\d.]+)", b["monitor"])[1]), ar_db(float(b["rhcp"]), float(b["lhcp"])))
+                 for b in h["ff"] if float(b["rhcp"]) + float(b["lhcp"]) > 0]
+        if not titik:
+            print(f"  S11 di L1 {s11:.1f} dB. Farfield kosong, tuning otomatis berhenti.")
+            return
+        fmin, armin = min(titik, key=lambda t: t[1])
+        ar0 = min(titik, key=lambda t: abs(t[0] - F0))[1]
+        kutub = min(h["ff"], key=lambda b: abs(float(re.search(r"f=([\d.]+)", b["monitor"])[1]) - F0))
+        kutub = "RHCP" if float(kutub["rhcp"]) > float(kutub["lhcp"]) else "LHCP"
+        print(f"  Lp={lp:.2f} Ct={ct:.2f}: {kutub}, S11 {s11:.1f} dB, AR {ar0:.1f} dB di L1, AR minimum {armin:.1f} dB di {fmin} GHz", flush=True)
+        if ar0 < 1.5 and s11 < -10:
+            print("  Target tercapai."); return
+        if abs(fmin - F0) > 0.003:          # geser frekuensi dulu, bentuk belakangan
+            lp *= fmin / F0
+            continue
+        if armin < terbaik[0]:
+            terbaik = armin, ct
+        else:                               # memburuk: balik ke titik terbaik, arah lain
+            arah = -arah if i <= 3 else -arah / 2
+        ct = terbaik[1] + arah
+    print("  Batas 6 simulasi tercapai, pakai run dengan AR terkecil.")
+
+
+def main():
+    from cst.interface import DesignEnvironment
+    import cst.results
+    PROJECTS.mkdir(exist_ok=True)
+    de = DesignEnvironment.connect_to_any_or_new()
+    M = ROOT / "macros"
+    antrean = [("06_patch_gnss_cp_1g575", tuning_gnss)] + [(n, None) for n in (
+        "02_patch_array_1x4_2g4", "07_helix_aksial", "05_vivaldi_antipodal_uwb")]
+    pilih = sys.argv[1:]
+    with de.quiet_mode_enabled():           # tanpa dialog yang menunggu diklik
+        for nama, tuning in antrean:
+            if pilih and nama[:2] not in pilih:
+                continue
+            print(f"\n== {nama}", flush=True)
+            macro = M / f"{nama}.bas"
+            try:
+                if tuning:
+                    tuning(lambda p, r: simulasi(de, cst.results, macro, f"{nama[:2]}_{r}", p))
+                else:
+                    h = simulasi(de, cst.results, macro, f"{nama[:2]}_run1")
+                    f, s = h["s"]["S1,1"]
+                    k = min(range(len(s)), key=lambda i: abs(s[i]))
+                    print(f"  S11 minimum {20 * math.log10(abs(s[k])):.1f} dB di {f[k]:.4f} GHz")
+            except Exception:
+                print(f"  GAGAL, lanjut ke berikutnya:\n{traceback.format_exc()}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,5 +1,5 @@
 '#Language "WWB-COM"
-' Antena helical mode aksial 5 lilitan (RHCP), 437 MHz, status: Belum disimulasi.
+' Antena helical mode aksial 5 lilitan (RHCP), 437 MHz, status: disimulasi di CST 2025.
 ' Dimensi awal dari tools/helix_calc.py 437 (lambda = 686,02 mm).
 ' Jalankan di project CST MWS BARU yang kosong. Satuan mm dan GHz.
 '
@@ -18,9 +18,6 @@
 ' input strip (dari ground z = 0 ke bawah strip z = ht), ujung lain naik lewat silinder
 ' Riser ke pangkal helix (z = h_feed).
 '
-' shortcut: blok SweepCurve (.ProjectProfileToPathAdvanced, .CutEndOff) belum diuji
-' langsung di CST 2025 dari sesi ini; jika salah satu properti ditolak versi CST Anda,
-' rekam satu Sweep Curve manual di GUI lalu cek History List untuk mengganti namanya.
 ' shortcut: catuan memakai DiscretePort + strip udara tanpa model konektor koaksial
 ' SMA/N-type; ganti ke port waveguide koaksial saat masuk tahap desain fabrikasi.
 ' shortcut: lebar Wt dan panjang Lt dihitung dari impedansi ideal 140 ohm tanpa efek
@@ -179,6 +176,14 @@ Sub Main ()
     s = s & "    .Create" & vbLf
     s = s & "End With" & vbLf
     s = s & "" & vbLf
+    ' Penampang kawat harus tegak lurus awal lilitan (arah +y), jadi digambar di WCS lokal
+    s = s & "With WCS" & vbLf
+    s = s & "    .SetNormal ""0"", ""1"", ""0""" & vbLf
+    s = s & "    .SetOrigin ""Dh/2"", ""0"", ""h_feed""" & vbLf
+    s = s & "    .SetUVector ""1"", ""0"", ""0""" & vbLf
+    s = s & "    .ActivateWCS ""local""" & vbLf
+    s = s & "End With" & vbLf
+    s = s & "" & vbLf
     s = s & "With Circle" & vbLf
     s = s & "    .Reset" & vbLf
     s = s & "    .Name ""helix_profile""" & vbLf
@@ -202,9 +207,10 @@ Sub Main ()
     s = s & "    .DeleteProfile ""True""" & vbLf
     s = s & "    .DeletePath ""True""" & vbLf
     s = s & "    .Path ""curve1:helix_path""" & vbLf
-    s = s & "    .Profile ""curve2:helix_profile""" & vbLf
+    s = s & "    .Curve ""curve2:helix_profile""" & vbLf
     s = s & "    .Create" & vbLf
     s = s & "End With" & vbLf
+    s = s & "WCS.ActivateWCS ""global""" & vbLf
     AddToHistory "helix wire", s
 
     ' Transformer 1/4 lambda (strip udara di atas ground) + pin riser ke pangkal helix
