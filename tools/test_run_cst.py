@@ -33,4 +33,19 @@ for kasus in ((1.0, 3.58), (1.008, 3.2), (0.992, 4.1), (1.005, 3.8)):
     with contextlib.redirect_stdout(io.StringIO()) as o:
         r.tuning_cp(tiruan(*kasus))
     assert "Target tercapai" in o.getvalue() and "RHCP" in o.getvalue(), (kasus, o.getvalue())
+
+# Array: kL harus konvergen ke resonansi 2,4 GHz, dan f0 serta kL benar-benar masuk ke macro
+def array_tiruan(p, _nama):
+    f0 = p.get("f0", 2.4)
+    fr = f0 * 1.01 * 0.9899 / p["kL"]
+    fs = [f0 * (0.8 + i * 0.0004) for i in range(1001)]
+    return {"s": {"S1,1": (fs, [1 - 0.95 / (1 + 1j * 45 * (f / fr - fr / f)) for f in fs])}, "ff": [{"abs": "16"}]}
+
+
+with contextlib.redirect_stdout(io.StringIO()) as o:
+    r.tuning_array(array_tiruan, [("5g8", {"f0": 5.8, "h": 0.787})])
+baris = o.getvalue().splitlines()
+assert len(baris) == 3 and "di 2.40" in baris[1] and "gain 12.0" in baris[1] and "5.8" in baris[2], baris
+isi = dict(r.ganti_param(r.baca_macro(Path(__file__).parent.parent / "macros" / "12_array_2x2.bas"), {"f0": 5.8, "kL": 1}))
+assert '"f0", "5.8000"' in isi["define parameters"] and '"kL", "1.0000"' in isi["define parameters"]
 print("OK")

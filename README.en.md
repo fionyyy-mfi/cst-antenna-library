@@ -22,9 +22,13 @@ A collection of parametric antennas for CST Studio Suite, made so that Telecommu
 | `08_patch_gnss_cp_sweep.bas` | Macro 06 + `Ct` sweep from 3 to 4.5 mm | 1.57542 GHz | The sweep block has not been run |
 | `09_patch_sband_cp_2g245.bas` | S-band RHCP patch for a CubeSat downlink | 2.245 GHz | Simulated and tuned in CST 2025 |
 | `10_horn_konik_ku.bas` | Conical horn for a GEO satellite downlink, 18 dBi target | 10.7 to 12.7 GHz | Simulated in CST 2025 |
+| `11_array_1x2.bas` | 1x2 array, single port | **adjustable** (`f0`) | Simulated in CST 2025 at 2.4 GHz |
+| `12_array_2x2.bas` | 2x2 array, single port | **adjustable** (`f0`) | Simulated in CST 2025 at 2.4 GHz and 5.8 GHz |
+| `13_array_1x4_satu_port.bas` | 1x4 array, single port | **adjustable** (`f0`) | Simulated in CST 2025 at 2.4 GHz |
+| `14_array_2x4.bas` | 2x4 array, single port | **adjustable** (`f0`) | Simulated in CST 2025 at 2.4 GHz |
 | `tools/helix_calc.py` | Axial-mode helix (initial dimensions, Kraus formulas) | 437 MHz or 2.4 GHz | Initial dimension calculator (the 437 MHz macro is in `07_helix_aksial.bas`) |
 
-Macros 02, 05, 06, 07, 09, and 10 were run directly in CST 2025 through `JALANKAN_CST.bat`. If a line raises an error in another version, open an issue and include the error message.
+Macros 02, 05, 06, 07, and 09 to 14 were run directly in CST 2025 through `JALANKAN_CST.bat`. If a line raises an error in another version, open an issue and include the error message.
 
 ## Results
 
@@ -52,6 +56,23 @@ The `patch_cp_calc.py` calculator was off by 2.4% on the patch side. The corner 
 
 - **S-band patch:** the length correction from the GNSS patch meant tuning took only 2 simulations, not 5. The S11 -10 dB band covers 2.218 to 2.278 GHz, while the axial ratio is below 3 dB only from about 2.239 to 2.254 GHz. So this antenna is for a single channel, not the whole 2.2 to 2.29 GHz band.
 - **Horn:** the formula target is 18 dBi at 11.7 GHz, and the CST result is 18.1 dBi. The walls are modeled as lossless (PEC) and S11 uses the TE11 mode impedance, without a transition to a cable or another waveguide.
+
+### Single-port arrays with an adjustable frequency (CST)
+
+![Arrays](docs/array.png)
+
+| Array (rows x columns) | f0 | S11 at f0 | -10 dB bandwidth | Realized gain |
+|---|---|---|---|---|
+| 1x2 | 2.4 GHz | -22.4 dB | 42 MHz | 10.6 dBi |
+| 1x4 | 2.4 GHz | -20.0 dB | 34 MHz | 13.3 dBi |
+| 2x2 | 2.4 GHz | -21.7 dB | 35 MHz | 13.8 dBi |
+| 2x4 | 2.4 GHz | -30.2 dB | 35 MHz | 16.5 dBi |
+| 2x2, only `f0` and `h` changed | 5.8 GHz | -17.2 dB | 104 MHz | 13.8 dBi |
+
+- **Moving frequency without retuning:** the 2x2 tuned at 2.4 GHz resonates at 5.819 GHz when `f0` is set to 5.8 GHz, 0.3% off.
+- **Each doubling of the number of patches adds about 2.7 to 3.2 dB of gain**, close to the theoretical 3 dB.
+- The 2.4 GHz band (2400 to 2483.5 MHz) is not fully covered, because the substrate is thin.
+- Gain is taken perpendicular to the patches. The radiation pattern, side lobes, and frequencies other than 2.4 and 5.8 GHz have not been checked.
 
 ### Array, Vivaldi, and helix (CST)
 
@@ -106,6 +127,16 @@ This repo does not include `.cst` project files because they are binary and are 
 ## Automated simulation
 
 Double-click `JALANKAN_CST.bat` (Windows, CST 2025). Antennas that already have results are skipped; to rerun one, give its number, for example `JALANKAN_CST.bat 06`. The `tools/run_cst.py` script sends the macro to CST through its official Python interface, runs the solver, then saves the S-parameters and farfield to `results/`. The GNSS patch is tuned automatically: `Lp` for frequency, then `Ct` for axial ratio. If CST is installed in another folder, set the `CST_DIR` variable.
+
+## Arrays with an adjustable frequency
+
+Macros 11 to 14 use a single frequency parameter, `f0` (GHz). After running the macro:
+
+1. Change `f0` in the Parameter List, then press F7. The patch size, element spacing, feed lines, board, solver frequency range, and farfield monitor all follow.
+2. Above about 6 GHz, also change `h` to 0.787 mm so the substrate stays thin relative to the wavelength.
+3. If the simulated resonance is off, multiply `kL` by `f_result / f0`.
+
+The substrate stays RT5880 (er 2.2). Changing er through the parameters alone is not enough, because the line widths are calculated for that er. Change `ER` in `tools/buat_array.py`, then regenerate the macro.
 
 ## How to use
 

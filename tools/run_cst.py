@@ -137,6 +137,28 @@ def tuning_cp(sim, f0=F0, lp=63.35, ct=3.58):
     print("  Batas 6 simulasi tercapai, pakai run dengan AR terkecil.")
 
 
+def tuning_array(sim, lain=()):
+    """Geser kL sampai resonansi jatuh di f0 = 2,4 GHz (maksimal 3 simulasi), lalu coba parameter `lain` tanpa tuning."""
+    def ukur(param, nama, f0):
+        h = sim(param, nama)
+        f, s = h["s"]["S1,1"]
+        db = [20 * math.log10(max(abs(x), 1e-6)) for x in s]
+        k = min((i for i in range(len(f)) if abs(f[i] / f0 - 1) < 0.06), key=lambda i: db[i])
+        d0 = db[min(range(len(f)), key=lambda i: abs(f[i] - f0))]
+        gain = 10 * math.log10(max(float(h["ff"][0]["abs"]), 1e-9)) if h["ff"] else float("nan")
+        print(f"  {param}: S11 minimum {db[k]:.1f} dB di {f[k]:.4f} GHz, S11 di f0 {d0:.1f} dB, gain {gain:.1f} dBi", flush=True)
+        return f[k], d0
+
+    kl, f0 = 0.9899, 2.4
+    for i in range(1, 4):
+        fmin, d0 = ukur({"kL": kl}, f"run{i}", f0)
+        if abs(fmin / f0 - 1) < 0.0015 or i == 3:
+            break
+        kl *= fmin / f0
+    for nama, param in lain:
+        ukur({"kL": kl, **param}, nama, param["f0"])
+
+
 def main():
     from cst.interface import DesignEnvironment
     import cst.results
@@ -146,6 +168,9 @@ def main():
     antrean = [
         ("06_patch_gnss_cp_1g575", tuning_cp),
         ("09_patch_sband_cp_2g245", lambda sim: tuning_cp(sim, 2.245, 43.30, 2.90)),
+        ("11_array_1x2", tuning_array),
+        ("12_array_2x2", lambda sim: tuning_array(sim, [("5g8", {"f0": 5.8, "h": 0.787})])),
+        ("13_array_1x4_satu_port", tuning_array), ("14_array_2x4", tuning_array),
         ("10_horn_konik_ku", None), ("02_patch_array_1x4_2g4", None),
         ("07_helix_aksial", None), ("05_vivaldi_antipodal_uwb", None)]
     pilih = sys.argv[1:]

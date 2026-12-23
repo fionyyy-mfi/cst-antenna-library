@@ -102,3 +102,37 @@ if __name__ == "__main__":
     a3.set_title("10 Horn konik Ku", loc="left", fontsize=10)
     fig.tight_layout()
     fig.savefig("docs/sband_horn.png", dpi=150)
+
+    from buat_array import parameter, tembaga
+    fig, axs = plt.subplots(1, 3, figsize=(15, 4.4), width_ratios=[1.3, 1, 1.5])
+    for nama, run, warna in (("11_array_1x2", "11_run2", ABU), ("13_array_1x4_satu_port", "13_run3", "#0b8f6a"),
+                             ("12_array_2x2", "12_run3", ORANYE), ("14_array_2x4", "14_run2", BIRU)):
+        f, db = s_db(f"results/{nama}/{run}_S1_1.txt")
+        axs[0].plot(f, db, color=warna, lw=2, label=nama.split("_")[2])
+    f, db = s_db("results/12_array_2x2/12_5g8_S1_1.txt")
+    axs[1].plot(f, db, color=ORANYE, lw=2)
+    axs[1].axvline(5.8, color=ABU, lw=1, ls=":")
+    rapikan(axs[0], xlim=(2.25, 2.55), xlabel="Frekuensi (GHz)", ylabel="S11 (dB)")
+    rapikan(axs[1], xlim=(5.5, 6.1), xlabel="Frekuensi (GHz)", ylabel="S11 (dB)")
+    for ax in axs[:2]:
+        ax.axhline(-10, color=ABU, lw=1, ls="--")
+    axs[0].legend(frameon=False)
+    axs[0].set_title("f0 = 2,4 GHz", loc="left", fontsize=10)
+    axs[1].set_title("2x2, f0 diganti 5,8 GHz tanpa tuning", loc="left", fontsize=10)
+    P = {}
+    for k, v in parameter(2, 4):
+        P[k] = eval(v, {"sqr": np.sqrt}, P)
+    kotak = lambda c, w: axs[2].add_patch(plt.Rectangle((c[0], c[2]), c[1] - c[0], c[3] - c[2], color=w, lw=0))
+    kotak((-P["Ws"] / 2, P["Ws"] / 2, P["ybawah"], P["yatas"]), "#cce3fd")
+    logam, celah = tembaga(2, 4)
+    for isi, w in (([x for x in logam if x[0].startswith("Patch")], BIRU), (celah, "#cce3fd"),
+                   ([x for x in logam if not x[0].startswith("Patch")], BIRU)):
+        for _, *c in isi:
+            kotak([eval(e, {}, P) for e in c], w)
+    axs[2].autoscale_view()
+    axs[2].set_aspect("equal")
+    axs[2].spines[["top", "right"]].set_visible(False)
+    axs[2].set_xlabel("mm")
+    axs[2].set_title("Geometri 2x4 di 2,4 GHz", loc="left", fontsize=10)
+    fig.tight_layout()
+    fig.savefig("docs/array.png", dpi=150)
