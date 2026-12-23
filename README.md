@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-Kumpulan antena parametrik untuk CST Studio Suite, dibuat supaya mahasiswa Teknik Telekomunikasi bisa langsung buka, ubah parameter, dan belajar tuning.
+Kumpulan antena parametrik untuk CST Studio Suite, dibuat supaya mahasiswa Teknik Telekomunikasi bisa langsung buka, ubah parameter, dan belajar tuning. Materi ini dapat dipakai untuk mata kuliah Teknologi Antenna dan lanjutannya, free to use, jadi tolong baca readme nya untuk tahu bagaimana cara pakainya, enjoy.
 
 ![Geometri](docs/geometri.png)
 
