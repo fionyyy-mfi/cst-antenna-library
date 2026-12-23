@@ -107,27 +107,27 @@ def ar_db(rhcp, lhcp):
     return 20 * math.log10((r + l) / max(abs(r - l), 1e-9))
 
 
-def tuning_gnss(sim):
-    """sim(param, nama) -> hasil. Maksimal 6 simulasi."""
-    lp, ct, arah, terbaik = 63.35, 3.58, 0.3, (float("inf"), 0)
+def tuning_cp(sim, f0=F0, lp=63.35, ct=3.58):
+    """Tuning patch polarisasi sirkular. sim(param, nama) -> hasil. Maksimal 6 simulasi."""
+    arah, terbaik = 0.3, (float("inf"), 0)
     for i in range(1, 7):
         h = sim({"Lp": lp, "Ct": ct}, f"run{i}")
         f, s = h["s"]["S1,1"]
-        s11 = 20 * math.log10(abs(s[min(range(len(f)), key=lambda k: abs(f[k] - F0))]))
+        s11 = 20 * math.log10(abs(s[min(range(len(f)), key=lambda k: abs(f[k] - f0))]))
         titik = [(float(re.search(r"f=([\d.]+)", b["monitor"])[1]), ar_db(float(b["rhcp"]), float(b["lhcp"])))
                  for b in h["ff"] if float(b["rhcp"]) + float(b["lhcp"]) > 0]
         if not titik:
-            print(f"  S11 di L1 {s11:.1f} dB. Farfield kosong, tuning otomatis berhenti.")
+            print(f"  S11 di f0 {s11:.1f} dB. Farfield kosong, tuning otomatis berhenti.")
             return
         fmin, armin = min(titik, key=lambda t: t[1])
-        ar0 = min(titik, key=lambda t: abs(t[0] - F0))[1]
-        kutub = min(h["ff"], key=lambda b: abs(float(re.search(r"f=([\d.]+)", b["monitor"])[1]) - F0))
+        ar0 = min(titik, key=lambda t: abs(t[0] - f0))[1]
+        kutub = min(h["ff"], key=lambda b: abs(float(re.search(r"f=([\d.]+)", b["monitor"])[1]) - f0))
         kutub = "RHCP" if float(kutub["rhcp"]) > float(kutub["lhcp"]) else "LHCP"
-        print(f"  Lp={lp:.2f} Ct={ct:.2f}: {kutub}, S11 {s11:.1f} dB, AR {ar0:.1f} dB di L1, AR minimum {armin:.1f} dB di {fmin} GHz", flush=True)
+        print(f"  Lp={lp:.2f} Ct={ct:.2f}: {kutub}, S11 {s11:.1f} dB, AR {ar0:.1f} dB di f0, AR minimum {armin:.1f} dB di {fmin} GHz", flush=True)
         if ar0 < 1.5 and s11 < -10:
             print("  Target tercapai."); return
-        if abs(fmin - F0) > 0.003:          # geser frekuensi dulu, bentuk belakangan
-            lp *= fmin / F0
+        if abs(fmin - f0) > 0.002 * f0:          # geser frekuensi dulu, bentuk belakangan
+            lp *= fmin / f0
             continue
         if armin < terbaik[0]:
             terbaik = armin, ct
@@ -143,13 +143,18 @@ def main():
     PROJECTS.mkdir(exist_ok=True)
     de = DesignEnvironment.connect_to_any_or_new()
     M = ROOT / "macros"
-    antrean = [("06_patch_gnss_cp_1g575", tuning_gnss)] + [(n, None) for n in (
-        "02_patch_array_1x4_2g4", "07_helix_aksial", "05_vivaldi_antipodal_uwb")]
+    antrean = [
+        ("06_patch_gnss_cp_1g575", tuning_cp),
+        ("09_patch_sband_cp_2g245", lambda sim: tuning_cp(sim, 2.245, 43.30, 2.90)),
+        ("10_horn_konik_ku", None), ("02_patch_array_1x4_2g4", None),
+        ("07_helix_aksial", None), ("05_vivaldi_antipodal_uwb", None)]
     pilih = sys.argv[1:]
     with de.quiet_mode_enabled():           # tanpa dialog yang menunggu diklik
         for nama, tuning in antrean:
             if pilih and nama[:2] not in pilih:
                 continue
+            if not pilih and list((RESULTS / nama).glob("*_S1_1.txt")):
+                continue                        # sudah ada hasilnya; sebut nomornya untuk mengulang
             print(f"\n== {nama}", flush=True)
             macro = M / f"{nama}.bas"
             try:
@@ -160,6 +165,8 @@ def main():
                     f, s = h["s"]["S1,1"]
                     k = min(range(len(s)), key=lambda i: abs(s[i]))
                     print(f"  S11 minimum {20 * math.log10(abs(s[k])):.1f} dB di {f[k]:.4f} GHz")
+                    for b in h["ff"]:
+                        print(f"  {b['monitor']}: gain sumbu z {10 * math.log10(max(float(b['abs']), 1e-9)):.1f} dBi")
             except Exception:
                 print(f"  GAGAL, lanjut ke berikutnya:\n{traceback.format_exc()}", flush=True)
 

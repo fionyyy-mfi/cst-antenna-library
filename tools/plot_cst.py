@@ -76,3 +76,29 @@ if __name__ == "__main__":
         print(judul, pita(f, db), "437 MHz", db[abs(f - .437).argmin()])
     fig.tight_layout()
     fig.savefig("docs/s11_cst.png", dpi=150)
+
+    fig, (a1, a2, a3) = plt.subplots(1, 3, figsize=(14, 4))
+    P = "results/09_patch_sband_cp_2g245/09_run2"
+    f, db = s_db(f"{P}_S1_1.txt")
+    a1.plot(f, db, color=BIRU, lw=2)
+    print("S-band", pita(f, db), "2,245 GHz", db[abs(f - 2.245).argmin()])
+    b = list(csv.DictReader(open(f"{P}_farfield.csv"), delimiter=";"))
+    x = [float(re.search(r"f=([\d.]+)", r["monitor"])[1]) for r in b]
+    ar = [ar_db(float(r["rhcp"]), float(r["lhcp"])) for r in b]
+    a2.plot(x, ar, "o-", color=BIRU, lw=2)
+    print("  AR", dict(zip(x, np.round(ar, 2))), "gain dBic", [round(10 * np.log10(float(r["rhcp"])), 2) for r in b])
+    f, db = s_db("results/10_horn_konik_ku/10_run1_S1_1.txt")
+    a3.plot(f, db, color=BIRU, lw=2)
+    print("horn", pita(f, db), "maks", db.max())
+    rapikan(a1, xlim=(2.1, 2.4), xlabel="Frekuensi (GHz)", ylabel="S11 (dB)")
+    rapikan(a2, ylim=(0, 11), xlabel="Frekuensi (GHz)", ylabel="Axial ratio (dB)")
+    rapikan(a3, xlabel="Frekuensi (GHz)", ylabel="S11 (dB)")
+    a1.axhline(-10, color=ABU, lw=1, ls="--")
+    a2.axhline(3, color=ABU, lw=1, ls="--")
+    for ax in (a1, a2):
+        ax.axvspan(2.2, 2.29, color=ORANYE, alpha=.12, lw=0)
+    a1.set_title("09 Patch S-band (arsiran: 2,2 sampai 2,29 GHz)", loc="left", fontsize=10)
+    a2.set_title("09 Patch S-band, arah tegak lurus", loc="left", fontsize=10)
+    a3.set_title("10 Horn konik Ku", loc="left", fontsize=10)
+    fig.tight_layout()
+    fig.savefig("docs/sband_horn.png", dpi=150)

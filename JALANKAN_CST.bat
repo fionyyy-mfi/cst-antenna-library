@@ -1,5 +1,5 @@
 @echo off
-rem Simulasi semua antena di CST 2025. Contoh satu antena saja: JALANKAN_CST.bat 06
+rem Simulasi antena yang belum punya hasil. Mengulang antena tertentu: JALANKAN_CST.bat 06
 setlocal
 cd /d "%~dp0"
 if "%CST_DIR%"=="" set "CST_DIR=D:\CST\AMD64"

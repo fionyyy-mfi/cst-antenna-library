@@ -1,5 +1,7 @@
 # CST Antenna Library
 
+[English](README.en.md)
+
 Kumpulan antena parametrik untuk CST Studio Suite, dibuat supaya mahasiswa Teknik Telekomunikasi bisa langsung buka, ubah parameter, dan belajar tuning.
 
 ![Geometri](docs/geometri.png)
@@ -16,9 +18,11 @@ Kumpulan antena parametrik untuk CST Studio Suite, dibuat supaya mahasiswa Tekni
 | `06_patch_gnss_cp_1g575.bas` | Patch GNSS L1 RHCP (persegi, dua sudut diagonal dipotong) | 1,57542 GHz | Disimulasi dan dituning di CST 2025 |
 | `07_helix_aksial.bas` | Helical mode aksial 5 lilitan RHCP + transformer 1/4 lambda | 437 MHz | Disimulasi di CST 2025, matching masih pas-pasan |
 | `08_patch_gnss_cp_sweep.bas` | Macro 06 + sweep `Ct` 3 sampai 4,5 mm | 1,57542 GHz | Blok sweep belum dijalankan |
+| `09_patch_sband_cp_2g245.bas` | Patch S-band RHCP untuk downlink CubeSat | 2,245 GHz | Disimulasi dan dituning di CST 2025 |
+| `10_horn_konik_ku.bas` | Horn konik untuk downlink satelit GEO, target 18 dBi | 10,7 sampai 12,7 GHz | Disimulasi di CST 2025 |
 | `tools/helix_calc.py` | Helical mode aksial (dimensi awal, rumus Kraus) | 437 MHz atau 2,4 GHz | Kalkulator dimensi awal (macro 437 MHz di `07_helix_aksial.bas`) |
 
-Macro 02, 05, 06, dan 07 dijalankan langsung di CST 2025 lewat `JALANKAN_CST.bat`. Kalau ada baris yang error di versi lain, buka issue dan sertakan pesan errornya.
+Macro 02, 05, 06, 07, 09, dan 10 dijalankan langsung di CST 2025 lewat `JALANKAN_CST.bat`. Kalau ada baris yang error di versi lain, buka issue dan sertakan pesan errornya.
 
 ## Hasil
 
@@ -34,6 +38,18 @@ Macro 02, 05, 06, dan 07 dijalankan langsung di CST 2025 lewat `JALANKAN_CST.bat
 | Gain realized RHCP | 0,2 dBic | 6,7 dBic |
 
 Kalkulator `patch_cp_calc.py` meleset 2,4% pada sisi patch. Potongan sudut `Ct` 3,58 mm dari kalkulator langsung dipakai. Pita S11 -10 dB adalah 1,557 sampai 1,590 GHz, tapi axial ratio di bawah 3 dB hanya sekitar 1,569 sampai 1,577 GHz (interpolasi antar titik 5 MHz). Jadi yang membatasi antena ini adalah polarisasinya, bukan matching. Lebar itu cukup untuk sinyal L1 C/A, tapi toleransi fabrikasinya sempit.
+
+### Patch S-band dan horn Ku-band (CST)
+
+![S-band dan horn](docs/sband_horn.png)
+
+| | Hasil |
+|---|---|
+| Patch S-band, 2,245 GHz | S11 -23 dB, axial ratio 1,0 dB, RHCP, gain realized 7,1 dBic |
+| Horn Ku, 10,7 / 11,7 / 12,7 GHz | Gain realized 17,5 / 18,1 / 18,2 dBi, S11 di bawah -15 dB di seluruh pita |
+
+- **Patch S-band:** koreksi panjang dari patch GNSS membuat tuning cukup 2 simulasi, bukan 5. S11 -10 dB mencakup 2,218 sampai 2,278 GHz, sedangkan axial ratio di bawah 3 dB hanya sekitar 2,239 sampai 2,254 GHz. Jadi antena ini untuk satu kanal, bukan seluruh pita 2,2 sampai 2,29 GHz.
+- **Horn:** target rumusnya 18 dBi di 11,7 GHz, hasil CST 18,1 dBi. Dinding dimodelkan tanpa rugi (PEC) dan S11 memakai impedansi mode TE11, tanpa transisi ke kabel atau waveguide lain.
 
 ### Array, Vivaldi, dan helical (CST)
 
@@ -87,7 +103,7 @@ Repo ini nggak menyertakan file project `.cst` karena file itu biner dan hanya t
 
 ## Simulasi otomatis
 
-Klik dua kali `JALANKAN_CST.bat` (Windows, CST 2025). Skrip `tools/run_cst.py` mengirim macro ke CST lewat antarmuka Python resminya, menjalankan solver, lalu menyimpan S-parameter dan farfield ke `results/`. Patch GNSS dituning otomatis: `Lp` untuk frekuensi, lalu `Ct` untuk axial ratio. Kalau CST terpasang di folder lain, atur variabel `CST_DIR`.
+Klik dua kali `JALANKAN_CST.bat` (Windows, CST 2025). Antena yang sudah punya hasil dilewati; untuk mengulang, sebut nomornya, misalnya `JALANKAN_CST.bat 06`. Skrip `tools/run_cst.py` mengirim macro ke CST lewat antarmuka Python resminya, menjalankan solver, lalu menyimpan S-parameter dan farfield ke `results/`. Patch GNSS dituning otomatis: `Lp` untuk frekuensi, lalu `Ct` untuk axial ratio. Kalau CST terpasang di folder lain, atur variabel `CST_DIR`.
 
 ## Cara pakai
 

@@ -31,6 +31,6 @@ def tiruan(geser, ct_ideal, q=78):
 
 for kasus in ((1.0, 3.58), (1.008, 3.2), (0.992, 4.1), (1.005, 3.8)):
     with contextlib.redirect_stdout(io.StringIO()) as o:
-        r.tuning_gnss(tiruan(*kasus))
+        r.tuning_cp(tiruan(*kasus))
     assert "Target tercapai" in o.getvalue() and "RHCP" in o.getvalue(), (kasus, o.getvalue())
 print("OK")
