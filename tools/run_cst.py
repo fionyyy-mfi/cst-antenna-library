@@ -41,8 +41,8 @@ def ganti_param(history, param):
     return keluar
 
 
-def vba_farfield(monitor, keluaran):
-    """VBA: tulis gain realized, komponen RHCP/LHCP, dan axial ratio di sumbu z."""
+def vba_farfield(monitor, keluaran, arah=(0, 0)):
+    """VBA: tulis gain realized, komponen RHCP/LHCP, dan axial ratio di arah (theta, phi)."""
     baris = ["Sub Main", "On Error Resume Next", f'Open "{keluaran}" For Output As #1',
              'Print #1, "monitor;abs;rhcp;lhcp;axial_ratio;error"', "Dim a As Double, r As Double, l As Double, x As Double"]
     for m in monitor:
@@ -51,9 +51,32 @@ def vba_farfield(monitor, keluaran):
                   'FarfieldPlot.SetPlotMode "realized gain"', 'FarfieldPlot.SetScaleLinear "True"', "FarfieldPlot.Plot"]
         for v, komponen in (("a", "Spherical abs"), ("r", "Spherical circular right abs"),
                             ("l", "Spherical circular left abs"), ("x", "Spherical circular axialratio")):
-            baris.append(f'{v} = FarfieldPlot.CalculatePoint(0, 0, "{komponen}", "{nama}")')
+            baris.append(f'{v} = FarfieldPlot.CalculatePoint({arah[0]}, {arah[1]}, "{komponen}", "{nama}")')
         baris.append(f'Print #1, "{m};" & Str(a) & ";" & Str(r) & ";" & Str(l) & ";" & Str(x) & ";" & Err.Description')
     return "\n".join(baris + ["Close #1", "End Sub"])
+
+
+def vba_pola(monitor, keluaran, langkah=3):
+    """VBA: gain realized (linear) satu putaran penuh di bidang XZ, YZ, dan XY."""
+    return f'''Sub Main
+Dim a As Integer
+Open "{keluaran}" For Output As #1
+SelectTreeItem "Farfields\\{monitor} [1]"
+FarfieldPlot.SetPlotMode "realized gain"
+FarfieldPlot.SetScaleLinear "True"
+FarfieldPlot.Plot
+For a = 0 To 359 Step {langkah}
+If a <= 180 Then
+Print #1, "XZ;" & Str(a) & ";" & Str(FarfieldPlot.CalculatePoint(a, 0, "Spherical abs", "{monitor} [1]"))
+Print #1, "YZ;" & Str(a) & ";" & Str(FarfieldPlot.CalculatePoint(a, 90, "Spherical abs", "{monitor} [1]"))
+Else
+Print #1, "XZ;" & Str(a) & ";" & Str(FarfieldPlot.CalculatePoint(360 - a, 180, "Spherical abs", "{monitor} [1]"))
+Print #1, "YZ;" & Str(a) & ";" & Str(FarfieldPlot.CalculatePoint(360 - a, 270, "Spherical abs", "{monitor} [1]"))
+End If
+Print #1, "XY;" & Str(a) & ";" & Str(FarfieldPlot.CalculatePoint(90, a, "Spherical abs", "{monitor} [1]"))
+Next a
+Close #1
+End Sub'''
 
 
 def model(prj):
@@ -61,7 +84,13 @@ def model(prj):
     return prj.model3d if hasattr(prj, "model3d") else prj.modeler
 
 
-def simulasi(de, cst_results, macro, nama, param=None, buka=False):
+def korslet(cst):
+    """True kalau mesh terlalu kasar sehingga CST menyatukan logam yang seharusnya terpisah."""
+    log = cst.with_suffix("") / "Result" / "Model.log"
+    return log.exists() and bool(re.search(r"Number of TST and special elements:\s*[1-9]", log.read_text(encoding="utf-8", errors="ignore")))
+
+
+def simulasi(de, cst_results, macro, nama, param=None, buka=False, arah=(0, 0)):
     """-> {'s': {'S1,1': (f, S)}, 'ff': [baris csv], 'prj': project}
 
     buka=True: project dan hasil ditaruh di folder macro, dan project dibiarkan terbuka di CST.
@@ -81,7 +110,7 @@ def simulasi(de, cst_results, macro, nama, param=None, buka=False):
         out.mkdir(parents=True, exist_ok=True)
         monitor = re.findall(r'\.Name "(farfield[^"]*)"', "\n".join(k for _, k in history))
         ff_csv = out / f"{nama}_farfield.csv"
-        kode = vba_farfield(monitor, ff_csv)
+        kode = vba_farfield(monitor, ff_csv, arah)
         jalankan = model(prj)._execute_vba_code   # dipakai juga oleh pustaka CST sendiri
         ff = []
         if monitor:

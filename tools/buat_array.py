@@ -1,13 +1,13 @@
 """Buat macro array patch mikrostrip satu port yang frekuensinya bisa diubah lewat parameter f0.
 
 Contoh: python tools/buat_array.py 2 2 macros/12_array_2x2.bas     (baris, kolom, keluaran)
-Baris 1 atau 2, kolom 2 atau 4, atau 1 1 untuk patch tunggal. Untuk memilih bahan dan frekuensi lewat menu,
+Baris 1, 2, atau 4, kolom 2, 4, atau 8, atau 1 1 untuk patch tunggal. Untuk memilih bahan dan frekuensi lewat menu,
 pakai BUAT_ANTENA.bat. Semua ukuran di macro ditulis sebagai rumus dari f0 dan h, jadi di CST
 cukup ganti f0 di Parameter List lalu tekan F7. Substrat bawaan RT5880 (er 2,2).
 
 Jaringan catu: patch dicatu saluran 100 ohm (inset), dua patch bertemu menjadi 50 ohm. Pasangan berikutnya
-memakai transformer 1/4 lambda 70,7 ohm. Dua baris disambung saluran 50 ohm sepanjang satu lambda
-sehingga sefase, lalu 25 ohm dinaikkan ke 50 ohm oleh transformer 35,4 ohm.
+memakai transformer 1/4 lambda 70,7 ohm. Baris disambung saluran 50 ohm sepanjang satu lambda sehingga sefase,
+lalu 25 ohm (2 baris) atau 12,5 ohm (4 baris) dinaikkan ke 50 ohm oleh transformer 35,4 atau 25 ohm.
 """
 import math
 import re
@@ -18,6 +18,8 @@ from patch_calc import microstrip_w
 
 # Koreksi panjang patch hasil tuning CST 2025 di 2,4 GHz
 KL = {(1, 1): 0.9899, (1, 2): 0.9733, (2, 2): 0.9705, (1, 4): 0.9780, (2, 4): 0.9776}
+KL_LAIN = 0.977          # ukuran lain belum pernah disetel, mulai dari sini
+WB = {2: (35, 35.36), 4: (25, 25)}   # transformer batang: nama, impedansi
 # ry: kedalaman inset / Lp. kW: penyempit patch, dipakai kalau impedansi tepinya terlalu rendah
 RT5880 = {"nama": "Rogers RT-duroid 5880 (lossy)", "er": 2.2, "tand": 0.0009, "h": 1.575, "f0": 2.4, "ry": 0.2652, "kW": 1}
 DASAR = Path(__file__).resolve().parent.parent / "macros" / "06_patch_gnss_cp_1g575.bas"
@@ -32,9 +34,9 @@ def rasio(z0, er):
 
 def parameter(baris, kolom, b=RT5880):
     er = b["er"]
-    lg = {z: f"299.792458/(f0*{math.sqrt(rasio(z, er)[1]):.4f})" for z in (35.36, 50, 70.71)}
+    lg = {z: f"299.792458/(f0*{math.sqrt(rasio(z, er)[1]):.4f})" for z in (25, 35.36, 50, 70.71)}
     p = [("f0", str(b["f0"])), ("h", str(b["h"])), ("t", "0.035"), ("er", str(er)),
-         ("kL", str(b.get("kL", KL[baris, kolom]))), ("kW", str(b["kW"])), ("ry", str(b["ry"])),
+         ("kL", str(b.get("kL", KL.get((baris, kolom), KL_LAIN)))), ("kW", str(b["kW"])), ("ry", str(b["ry"])),
          ("lam0", "299.792458/f0"), ("Wp", "kW*lam0/2*sqr(2/(er+1))"),
          ("eeP", "(er+1)/2+(er-1)/2/sqr(1+12*h/Wp)"),
          ("dLp", "0.412*h*(eeP+0.3)*(Wp/h+0.264)/((eeP-0.258)*(Wp/h+0.8))"),
@@ -44,13 +46,14 @@ def parameter(baris, kolom, b=RT5880):
         return p + [("ybawah", "-(Lp/2+0.25*lam0)"), ("yatas", "Lp/2+0.15*lam0"), ("Ws", "Wp+0.3*lam0")]
     p += [("w100", f"{rasio(100, er)[0]:.4f}*h"), ("dx", "0.75*lam0"), ("s1", "0.1*lam0")]
     yj = "Lp/2+s1"
-    if kolom == 4:
+    if kolom > 2:
         p += [("w70", f"{rasio(70.71, er)[0]:.4f}*h"), ("Lt70", lg[70.71] + "/4"), ("s2", "0.08*lam0")]
-        yj += "+s2"
-    if baris == 2:
-        p += [("w35", f"{rasio(35.36, er)[0]:.4f}*h"), ("Lt35", lg[35.36] + "/4"), ("dy", lg[50])]
-    p += [("yj", f"-({yj})"), ("ybawah", "yj" + ("-Lt35" if baris == 2 else "") + "-0.15*lam0"),
-          ("yatas", ("dy+" if baris == 2 else "") + "Lp/2+0.15*lam0"), ("Ws", f"{kolom}*dx")]
+        yj += "+s2" if kolom == 4 else "+2*s2"
+    if baris > 1:
+        w, z = WB[baris]
+        p += [(f"w{w}", f"{rasio(z, er)[0]:.4f}*h"), (f"Lt{w}", lg[z] + "/4"), ("dy", lg[50])]
+    p += [("yj", f"-({yj})"), ("ybawah", "yj" + (f"-Lt{w}" if baris > 1 else "") + "-0.15*lam0"),
+          ("yatas", ({1: "", 2: "dy+", 4: "3*dy+"}[baris]) + "Lp/2+0.15*lam0"), ("Ws", f"{kolom}*dx")]
     return p
 
 
@@ -68,7 +71,7 @@ def tembaga(baris, kolom):
         s.append((nama, f"{x}-{w}/2", f"{x}+{w}/2", y0, y1))
 
     for b in range(baris):
-        yb = "0" if b == 0 else "dy"
+        yb = ("0", "dy", "2*dy", "3*dy")[b]
         y1 = f"{yb}-(Lp/2+s1)"
         for k in range(kolom):
             x = f"({k - (kolom - 1) / 2:g})*dx"
@@ -76,21 +79,28 @@ def tembaga(baris, kolom):
             s.append((f"Patch{n}", f"{x}-Wp/2", f"{x}+Wp/2", f"{yb}-Lp/2", f"{yb}+Lp/2"))
             celah.append((f"Patch{n}", f"{x}-w100/2-g", f"{x}+w100/2+g", f"{yb}-Lp/2", f"{yb}-Lp/2+y0"))
             tegak(f"Catu{n}", x, f"{y1}-w100/2", f"{yb}-Lp/2+y0", "w100")
-        if kolom == 2:
-            datar(f"Datar{b + 1}", "-dx/2-w100/2", "dx/2+w100/2", y1, "w100")
-        else:
-            y2 = f"{yb}+yj"
-            for sisi, a in (("Ka", ""), ("Ki", "-")):
-                xs = sorted((f"{a}1.5*dx", f"{a}0.5*dx"), key=lambda e: float(e.split("*")[0]))
-                datar(f"Datar{sisi}{b + 1}", f"{xs[0]}-w100/2", f"{xs[1]}+w100/2", y1, "w100")
-                tegak(f"Turun{sisi}{b + 1}", f"{a}dx", f"{y2}-w70/2", f"{y1}+w100/2", "w50")
-            datar(f"TrafoKa{b + 1}", "dx-Lt70", "dx", y2, "w70")
-            datar(f"TrafoKi{b + 1}", "-dx", "-dx+Lt70", y2, "w70")
-            datar(f"Tengah{b + 1}", "-dx+Lt70", "dx-Lt70", y2, "w100")
-    if baris == 2:
-        tegak("Batang", "0", "yj", "dy+yj", "w50")
-        tegak("Trafo35", "0", "yj-Lt35", "yj", "w35")
-        tegak("Masukan", "0", "ybawah", "yj-Lt35", "w50")
+        for k in range(kolom // 2):
+            c = 2 * k - kolom / 2 + 1
+            datar(f"Datar{b + 1}{k + 1}", f"{c - 0.5:g}*dx-w100/2", f"{c + 0.5:g}*dx+w100/2", y1, "w100")
+        # tiap tingkat berikutnya: dua kelompok 50 ohm turun, lewat transformer 70,7 ohm, bertemu di saluran 100 ohm
+        lebar, ya = 2, y1
+        while lebar < kolom:
+            tingkat = int(math.log2(lebar))
+            yt = f"{yb}+yj" if 2 * lebar == kolom else f"{yb}-(Lp/2+s1+{tingkat}*s2)"
+            for k in range(kolom // lebar // 2):
+                c, n = 2 * lebar * k - kolom / 2 + lebar, f"{b + 1}{tingkat}{k + 1}"
+                ki, ka = f"{c - lebar / 2:g}*dx", f"{c + lebar / 2:g}*dx"
+                for sisi, x in (("Ki", ki), ("Ka", ka)):
+                    tegak(f"Turun{sisi}{n}", x, f"{yt}-w70/2", f"{ya}+w100/2", "w50")
+                datar(f"TrafoKi{n}", ki, f"{ki}+Lt70", yt, "w70")
+                datar(f"TrafoKa{n}", f"{ka}-Lt70", ka, yt, "w70")
+                datar(f"Tengah{n}", f"{ki}+Lt70", f"{ka}-Lt70", yt, "w100")
+            lebar, ya = 2 * lebar, yt
+    if baris > 1:                               # baris berjarak satu lambda di batang, jadi tersambung paralel dan sefase
+        w = WB[baris][0]
+        tegak("Batang", "0", "yj", f"{baris - 1}*dy+yj", "w50")
+        tegak("Trafo", "0", f"yj-Lt{w}", "yj", f"w{w}")
+        tegak("Masukan", "0", "ybawah", f"yj-Lt{w}", "w50")
     else:
         tegak("Masukan", "0", "ybawah", "yj", "w50")
     return s, celah
@@ -115,7 +125,7 @@ def nilai(param):
     """Hitung semua parameter macro menjadi angka."""
     P = {}
     for k, v in param:
-        P[k] = eval(v, {"sqr": math.sqrt, "__builtins__": {}}, P)
+        P[k] = eval(str(v), {"sqr": math.sqrt, "exp": math.exp, "atn": math.atan, "__builtins__": {}}, P)
     return P
 
 
@@ -155,6 +165,6 @@ def macro(baris, kolom, b=RT5880, status="disimulasi di CST 2025 pada f0 = 2,4 G
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4 or sys.argv[1] not in "12" or sys.argv[2] not in "124" or (sys.argv[2] == "1" and sys.argv[1] != "1"):
+    if len(sys.argv) != 4 or sys.argv[1] not in ("1", "2", "4") or sys.argv[2] not in ("1", "2", "4", "8") or (sys.argv[2] == "1" and sys.argv[1] != "1"):
         sys.exit(__doc__)
     Path(sys.argv[3]).write_text(macro(int(sys.argv[1]), int(sys.argv[2])), encoding="utf-8")

@@ -12,16 +12,35 @@ Butuh Windows dan CST Studio Suite (diuji di versi 2025). Python tidak perlu dip
 
 1. Unduh repo ini (**Code > Download ZIP**), lalu ekstrak.
 2. Klik dua kali `BUAT_ANTENA.bat`. CST dicari otomatis di semua drive.
-3. Pilih antena (microstrip satu patch, array 1x2, 2x2, 1x4, atau 2x4), bahan (FR4, RT5880, RO4003C, RO4350B, RO3003, atau isi sendiri), frekuensi (0,3 sampai 15 GHz), dan tebal papan.
-4. Tekan Enter. Ukuran dihitung, disimulasikan, dan disetel otomatis (maksimal 5 simulasi), lalu CST terbuka dengan grafik S11.
+3. Pilih antena, bahan (FR4, RT5880, RO4003C, RO4350B, RO3003, atau isi sendiri), dan frekuensi. Untuk array, pilih jumlah baris dan kolomnya. Tebal papan, lebar pita minimal, dan konektor SMA bisa diatur di pilihan tambahan.
+4. Tekan Enter. Ukuran dihitung, disimulasikan, dan disetel otomatis (maksimal 5 simulasi, patch sirkular 6), lalu CST dan laporannya terbuka.
 
-Tanpa menu: `BUAT_ANTENA.bat 2x2 FR4 2.4`. Project CST, S11, dan `ringkasan.txt` berisi semua ukuran disimpan di `antena_buatan/`.
+| Antena | Nama di perintah | Frekuensi | Dasar desain |
+|---|---|---|---|
+| Patch | `1x1` | 0,3 sampai 15 GHz | sudah disimulasi di CST |
+| Array patch, 1, 2, atau 4 baris x 2, 4, atau 8 kolom | misalnya `2x4` | 0,3 sampai 15 GHz | 1x2, 2x2, 1x4, 2x4 sudah disimulasi di CST, ukuran lain belum |
+| Patch sirkular RHCP atau LHCP | `sirkular` | 0,3 sampai 15 GHz | macro 06 dan 09, sudah disimulasi di CST |
+| Vivaldi, pita sangat lebar | `vivaldi` | 0,3 sampai 15 GHz | skala macro 05, sudah disimulasi di CST |
+| Monopole cakram, pita sangat lebar | `cakram` | 0,3 sampai 15 GHz | rumus, belum disimulasi di CST |
+| Helical (RHCP), horn konik | `helical` `horn` | 0,1 sampai 40 GHz | skala macro 07 dan 10, sudah disimulasi di CST |
+| Dipole, Yagi 3 elemen | `dipole` `yagi` | 0,1 sampai 40 GHz | skala macro 03 dan 04, baru dicek di NEC2 |
+
+"Sudah disimulasi" berlaku untuk ukuran asal macronya. Kombinasi bahan dan frekuensi lain baru terbukti setelah simulasi yang dijalankan alat ini.
+
+Tanpa menu: `BUAT_ANTENA.bat 2x2 FR4 2.4`, `BUAT_ANTENA.bat 1x1 FR4 2.44 pita=83.5 sma`, atau `BUAT_ANTENA.bat yagi 0.921`.
+
+Hasilnya di `antena_buatan/`:
+
+- `laporan.html`: satu halaman berisi S11, pola radiasi tiga bidang, lebar berkas, lobe samping, axial ratio (patch sirkular), dan ukuran. Bisa dicetak ke PDF.
+- `*_gerber.zip` dan `*.dxf`: file cetak untuk antena di papan, tanpa lubang bor. Periksa lagi sebelum dikirim ke pabrik.
+- Project CST, macro `.bas` dengan ukuran akhir, S11, dan `ringkasan.txt`.
 
 - Contoh hasil: array 2x2, RO3003 0,76 mm, 3,8 GHz. Dari S11 -10,1 dB menjadi -24,5 dB setelah 5 simulasi otomatis, bandwidth 38 MHz, gain 12,9 dBi.
+- Contoh di FR4: satu patch 3,2 mm di 2,44 GHz mendapat bandwidth 78 MHz dan gain 3,6 dBi. Array 2x2 1,6 mm di 2,4 GHz mendapat 91 MHz dan 7,0 dBi. FR4 banyak rugi, jadi gain-nya jauh di bawah RT5880.
 - Versi CST selain 2025 belum diuji. Kalau alatnya gagal di versi lain, file `.bas` di `antena_buatan/` atau `macros/` tetap bisa ditempel ke editor macro CST.
 - Sifat bahan memakai nilai umum. Cocokkan dengan datasheet papan yang dibeli, terutama FR4 yang bervariasi antar pabrik.
-- Konektor tidak dimodelkan. Lakukan simulasi ulang dengan konektor sebelum fabrikasi.
-- Semua antena di menu ini berpolarisasi linear dan makin sempit pitanya kalau papannya makin tipis.
+- Konektor SMA ujung papan bisa ikut disimulasikan (pilihan `sma`). Modelnya umum, jadi cocokkan dengan konektor yang dibeli.
+- Untuk Vivaldi dan monopole cakram, frekuensi yang diisi adalah batas bawah pitanya.
 
 ## Daftar antena
 

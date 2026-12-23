@@ -14,16 +14,35 @@ Requires Windows and CST Studio Suite (tested with version 2025). Python does no
 
 1. Download this repo (**Code > Download ZIP**) and extract it.
 2. Double-click `BUAT_ANTENA.bat` (the menu is in Indonesian). CST is located automatically on all drives.
-3. Choose the antenna (single microstrip patch, 1x2, 2x2, 1x4, or 2x4 array), the material (FR4, RT5880, RO4003C, RO4350B, RO3003, or your own values), the frequency (0.3 to 15 GHz), and the board thickness.
-4. Press Enter. The dimensions are calculated, simulated, and tuned automatically (at most 5 simulations), then CST opens with the S11 plot.
+3. Choose the antenna, the material (FR4, RT5880, RO4003C, RO4350B, RO3003, or your own values), and the frequency. For arrays, choose the number of rows and columns. Board thickness, minimum bandwidth, and the SMA connector are available as extra settings.
+4. Press Enter. The dimensions are calculated, simulated, and tuned automatically (at most 5 simulations, 6 for the circularly polarized patch), then CST and the report open.
 
-Without the menu: `BUAT_ANTENA.bat 2x2 FR4 2.4`. The CST project, S11, and `ringkasan.txt` with all dimensions are saved in `antena_buatan/`.
+| Antenna | Command name | Frequency | Design basis |
+|---|---|---|---|
+| Patch | `1x1` | 0.3 to 15 GHz | simulated in CST |
+| Patch array, 1, 2, or 4 rows x 2, 4, or 8 columns | for example `2x4` | 0.3 to 15 GHz | 1x2, 2x2, 1x4, 2x4 simulated in CST, other sizes not yet |
+| Circularly polarized patch, RHCP or LHCP | `sirkular` | 0.3 to 15 GHz | macros 06 and 09, simulated in CST |
+| Vivaldi, ultra-wideband | `vivaldi` | 0.3 to 15 GHz | scaled from macro 05, simulated in CST |
+| Printed disc monopole, ultra-wideband | `cakram` | 0.3 to 15 GHz | formulas, not yet simulated in CST |
+| Helical (RHCP), conical horn | `helical` `horn` | 0.1 to 40 GHz | scaled from macros 07 and 10, simulated in CST |
+| Dipole, 3-element Yagi | `dipole` `yagi` | 0.1 to 40 GHz | scaled from macros 03 and 04, checked in NEC2 only |
+
+"Simulated" refers to the original dimensions of each macro. Other material and frequency combinations are only verified by the simulation this tool runs.
+
+Without the menu: `BUAT_ANTENA.bat 2x2 FR4 2.4`, `BUAT_ANTENA.bat 1x1 FR4 2.44 pita=83.5 sma` (`pita` = bandwidth in MHz), or `BUAT_ANTENA.bat yagi 0.921`.
+
+The results are in `antena_buatan/`:
+
+- `laporan.html`: a one-page report (in Indonesian) with S11, radiation patterns in three planes, beamwidth, side lobe level, axial ratio (circularly polarized patch), and dimensions. It can be printed to PDF.
+- `*_gerber.zip` and `*.dxf`: fabrication files for printed antennas, without drill holes. Review them before sending them to a manufacturer.
+- The CST project, a `.bas` macro with the final dimensions, S11, and `ringkasan.txt`.
 
 - Example result: 2x2 array, RO3003 0.76 mm, 3.8 GHz. S11 went from -10.1 dB to -24.5 dB after 5 automatic simulations, with 38 MHz bandwidth and 12.9 dBi gain.
+- Examples on FR4: a single 3.2 mm patch at 2.44 GHz reached 78 MHz bandwidth and 3.6 dBi gain. A 1.6 mm 2x2 array at 2.4 GHz reached 91 MHz and 7.0 dBi. FR4 is lossy, so its gain is far below RT5880.
 - CST versions other than 2025 have not been tested. If the tool fails in another version, the `.bas` files in `antena_buatan/` or `macros/` can still be pasted into the CST macro editor.
 - Material properties are typical values. Check them against the datasheet of the board you buy, especially FR4, which varies between manufacturers.
-- The connector is not modeled. Simulate again with the connector before fabrication.
-- All antennas in this menu are linearly polarized, and their bandwidth narrows as the board gets thinner.
+- An edge-launch SMA connector can be included in an extra simulation (the `sma` option). The model is generic, so check it against the connector you buy.
+- For the Vivaldi and the disc monopole, the frequency you enter is the lower band edge.
 
 ## Antenna list
 
