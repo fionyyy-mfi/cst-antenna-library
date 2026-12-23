@@ -56,25 +56,33 @@ def vba_farfield(monitor, keluaran):
     return "\n".join(baris + ["Close #1", "End Sub"])
 
 
-def simulasi(de, cst_results, macro, nama, param=None):
-    """-> {'s': {'S1,1': (f, S)}, 'ff': [baris csv]}"""
+def model(prj):
+    """Antarmuka 3D project. Di CST versi lama namanya modeler, bukan model3d."""
+    return prj.model3d if hasattr(prj, "model3d") else prj.modeler
+
+
+def simulasi(de, cst_results, macro, nama, param=None, buka=False):
+    """-> {'s': {'S1,1': (f, S)}, 'ff': [baris csv], 'prj': project}
+
+    buka=True: project dan hasil ditaruh di folder macro, dan project dibiarkan terbuka di CST.
+    """
     history = ganti_param(baca_macro(macro), param or {})
-    prj = de.new_mws()
+    prj, selesai = de.new_mws(), False
     try:
         for judul, kode in history:
-            prj.model3d.add_to_history(judul, kode)
-        file = PROJECTS / f"{nama}.cst"
+            model(prj).add_to_history(judul, kode)
+        file = (macro.parent if buka else PROJECTS) / f"{nama}.cst"
         prj.save(str(file), allow_overwrite=True)
         t = time.time()
-        prj.model3d.run_solver()
+        model(prj).run_solver()
         print(f"  solver selesai, {time.time() - t:.0f} detik", flush=True)
 
-        out = RESULTS / macro.stem
+        out = macro.parent if buka else RESULTS / macro.stem
         out.mkdir(parents=True, exist_ok=True)
         monitor = re.findall(r'\.Name "(farfield[^"]*)"', "\n".join(k for _, k in history))
         ff_csv = out / f"{nama}_farfield.csv"
         kode = vba_farfield(monitor, ff_csv)
-        jalankan = prj.model3d._execute_vba_code   # dipakai juga oleh pustaka CST sendiri
+        jalankan = model(prj)._execute_vba_code   # dipakai juga oleh pustaka CST sendiri
         ff = []
         if monitor:
             try:
@@ -96,9 +104,11 @@ def simulasi(de, cst_results, macro, nama, param=None):
                 o.writelines(f"{a:.6f} {b.real:.8f} {b.imag:.8f}\n" for a, b in zip(f, y))
         if not s:
             raise RuntimeError("S-parameter kosong, solver kemungkinan gagal. Lihat pesan di CST.")
-        return {"s": s, "ff": ff}
+        selesai = True
+        return {"s": s, "ff": ff, "prj": prj}
     finally:
-        prj.close()
+        if not (buka and selesai):
+            prj.close()
 
 
 def ar_db(rhcp, lhcp):

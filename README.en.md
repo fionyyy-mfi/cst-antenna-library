@@ -8,6 +8,23 @@ A collection of parametric antennas for CST Studio Suite, made so that Telecommu
 
 ![Geometry](docs/geometri.png)
 
+## Quick start: choose antenna, material, frequency
+
+Requires Windows and CST Studio Suite (tested with version 2025). Python does not need to be installed; the one bundled with CST is used.
+
+1. Download this repo (**Code > Download ZIP**) and extract it.
+2. Double-click `BUAT_ANTENA.bat` (the menu is in Indonesian). CST is located automatically on all drives.
+3. Choose the antenna (single microstrip patch, 1x2, 2x2, 1x4, or 2x4 array), the material (FR4, RT5880, RO4003C, RO4350B, RO3003, or your own values), the frequency (0.3 to 15 GHz), and the board thickness.
+4. Press Enter. The dimensions are calculated, simulated, and tuned automatically (at most 5 simulations), then CST opens with the S11 plot.
+
+Without the menu: `BUAT_ANTENA.bat 2x2 FR4 2.4`. The CST project, S11, and `ringkasan.txt` with all dimensions are saved in `antena_buatan/`.
+
+- Example result: 2x2 array, RO3003 0.76 mm, 3.8 GHz. S11 went from -10.1 dB to -24.5 dB after 5 automatic simulations, with 38 MHz bandwidth and 12.9 dBi gain.
+- CST versions other than 2025 have not been tested. If the tool fails in another version, the `.bas` files in `antena_buatan/` or `macros/` can still be pasted into the CST macro editor.
+- Material properties are typical values. Check them against the datasheet of the board you buy, especially FR4, which varies between manufacturers.
+- The connector is not modeled. Simulate again with the connector before fabrication.
+- All antennas in this menu are linearly polarized, and their bandwidth narrows as the board gets thinner.
+
 ## Antenna list
 
 | Macro | Antenna | Frequency | Status |
@@ -136,7 +153,7 @@ Macros 11 to 14 use a single frequency parameter, `f0` (GHz). After running the 
 2. Above about 6 GHz, also change `h` to 0.787 mm so the substrate stays thin relative to the wavelength.
 3. If the simulated resonance is off, multiply `kL` by `f_result / f0`.
 
-The substrate stays RT5880 (er 2.2). Changing er through the parameters alone is not enough, because the line widths are calculated for that er. Change `ER` in `tools/buat_array.py`, then regenerate the macro.
+The substrate stays RT5880 (er 2.2). Changing er through the parameters alone is not enough, because the line widths are calculated for that er. For other materials use `BUAT_ANTENA.bat`.
 
 ## How to use
 

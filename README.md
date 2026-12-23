@@ -6,6 +6,23 @@ Kumpulan antena parametrik untuk CST Studio Suite, dibuat supaya mahasiswa Tekni
 
 ![Geometri](docs/geometri.png)
 
+## Cara cepat: pilih antena, bahan, frekuensi
+
+Butuh Windows dan CST Studio Suite (diuji di versi 2025). Python tidak perlu dipasang, karena memakai bawaan CST.
+
+1. Unduh repo ini (**Code > Download ZIP**), lalu ekstrak.
+2. Klik dua kali `BUAT_ANTENA.bat`. CST dicari otomatis di semua drive.
+3. Pilih antena (microstrip satu patch, array 1x2, 2x2, 1x4, atau 2x4), bahan (FR4, RT5880, RO4003C, RO4350B, RO3003, atau isi sendiri), frekuensi (0,3 sampai 15 GHz), dan tebal papan.
+4. Tekan Enter. Ukuran dihitung, disimulasikan, dan disetel otomatis (maksimal 5 simulasi), lalu CST terbuka dengan grafik S11.
+
+Tanpa menu: `BUAT_ANTENA.bat 2x2 FR4 2.4`. Project CST, S11, dan `ringkasan.txt` berisi semua ukuran disimpan di `antena_buatan/`.
+
+- Contoh hasil: array 2x2, RO3003 0,76 mm, 3,8 GHz. Dari S11 -10,1 dB menjadi -24,5 dB setelah 5 simulasi otomatis, bandwidth 38 MHz, gain 12,9 dBi.
+- Versi CST selain 2025 belum diuji. Kalau alatnya gagal di versi lain, file `.bas` di `antena_buatan/` atau `macros/` tetap bisa ditempel ke editor macro CST.
+- Sifat bahan memakai nilai umum. Cocokkan dengan datasheet papan yang dibeli, terutama FR4 yang bervariasi antar pabrik.
+- Konektor tidak dimodelkan. Lakukan simulasi ulang dengan konektor sebelum fabrikasi.
+- Semua antena di menu ini berpolarisasi linear dan makin sempit pitanya kalau papannya makin tipis.
+
 ## Daftar antena
 
 | Macro | Antena | Frekuensi | Status |
@@ -134,7 +151,7 @@ Macro 11 sampai 14 memakai satu parameter frekuensi, `f0` (GHz). Setelah macro d
 2. Di atas sekitar 6 GHz, ubah juga `h` ke 0,787 mm supaya substratnya tetap tipis terhadap panjang gelombang.
 3. Kalau resonansi hasil simulasi meleset, kalikan `kL` dengan `f_hasil / f0`.
 
-Substratnya tetap RT5880 (er 2,2). Mengganti er tidak cukup lewat parameter, karena lebar saluran dihitung untuk er itu. Ubah `ER` di `tools/buat_array.py`, lalu buat ulang macro-nya.
+Substratnya tetap RT5880 (er 2,2). Mengganti er tidak cukup lewat parameter, karena lebar saluran dihitung untuk er itu. Untuk bahan lain pakai `BUAT_ANTENA.bat`.
 
 ## Cara pakai
 

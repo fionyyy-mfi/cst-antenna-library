@@ -1,9 +1,9 @@
 '#Language "WWB-COM"
-' Array patch 2x4 (baris x kolom), satu port 50 ohm, RT5880.
+' Array patch 2x4 (baris x kolom), satu port 50 ohm, Rogers RT-duroid 5880 (lossy).
 ' GANTI FREKUENSI: ubah f0 (GHz) di Parameter List, tekan F7. Semua ukuran mengikuti.
 ' Status: disimulasi di CST 2025 pada f0 = 2,4 GHz (kL sudah dituning), hasil di README.
-' Di atas sekitar 6 GHz pakai h 0,787 mm. Kalau resonansi meleset, kalikan kL dengan f_hasil / f0.
-' Dibuat oleh tools/buat_array.py 2 4. Jalankan di project CST MWS BARU yang kosong. Satuan mm dan GHz.
+' Untuk frekuensi jauh lebih tinggi pakai h lebih tipis. Kalau resonansi meleset, kalikan kL dengan f_hasil / f0.
+' Dibuat oleh tools/buat_array.py. Jalankan di project CST MWS BARU yang kosong. Satuan mm dan GHz.
 
 Option Explicit
 
@@ -31,15 +31,17 @@ Sub Main ()
     s = s & "MakeSureParameterExists ""t"", ""0.035""" & vbLf
     s = s & "MakeSureParameterExists ""er"", ""2.2""" & vbLf
     s = s & "MakeSureParameterExists ""kL"", ""0.9776""" & vbLf
+    s = s & "MakeSureParameterExists ""kW"", ""1""" & vbLf
+    s = s & "MakeSureParameterExists ""ry"", ""0.2652""" & vbLf
     s = s & "MakeSureParameterExists ""lam0"", ""299.792458/f0""" & vbLf
-    s = s & "MakeSureParameterExists ""Wp"", ""lam0/2*sqr(2/(er+1))""" & vbLf
+    s = s & "MakeSureParameterExists ""Wp"", ""kW*lam0/2*sqr(2/(er+1))""" & vbLf
     s = s & "MakeSureParameterExists ""eeP"", ""(er+1)/2+(er-1)/2/sqr(1+12*h/Wp)""" & vbLf
     s = s & "MakeSureParameterExists ""dLp"", ""0.412*h*(eeP+0.3)*(Wp/h+0.264)/((eeP-0.258)*(Wp/h+0.8))""" & vbLf
     s = s & "MakeSureParameterExists ""Lp"", ""kL*(lam0/2/sqr(eeP)-2*dLp)""" & vbLf
-    s = s & "MakeSureParameterExists ""y0"", ""0.2652*Lp""" & vbLf
+    s = s & "MakeSureParameterExists ""y0"", ""ry*Lp""" & vbLf
     s = s & "MakeSureParameterExists ""g"", ""0.95*h""" & vbLf
-    s = s & "MakeSureParameterExists ""w100"", ""0.8962*h""" & vbLf
     s = s & "MakeSureParameterExists ""w50"", ""3.0812*h""" & vbLf
+    s = s & "MakeSureParameterExists ""w100"", ""0.8962*h""" & vbLf
     s = s & "MakeSureParameterExists ""dx"", ""0.75*lam0""" & vbLf
     s = s & "MakeSureParameterExists ""s1"", ""0.1*lam0""" & vbLf
     s = s & "MakeSureParameterExists ""w70"", ""1.7675*h""" & vbLf
