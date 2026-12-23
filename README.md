@@ -13,6 +13,10 @@ Kumpulan antena parametrik untuk CST Studio Suite, dibuat supaya mahasiswa Tekni
 | `03_dipole_921.bas` | Dipole setengah gelombang | 921 MHz | Dimensi dicek dengan NEC2 |
 | `04_yagi3_921.bas` | Yagi 3 elemen | 921 MHz | Dimensi dicek dengan NEC2 |
 | `05_vivaldi_antipodal_uwb.bas` | Vivaldi antipodal, FR4 | target UWB | **Belum disimulasi**, titik awal optimasi |
+| `06_patch_gnss_cp_1g575.bas` | Patch GNSS L1, polarisasi sirkular (sudut dipotong) | 1,575 GHz | **Belum disimulasi**, dimensi dari `patch_calc.py` |
+| `07_helix_aksial.bas` | Helical mode aksial 5 lilitan + transformer 1/4 lambda | 437 MHz | **Belum disimulasi**, dimensi dari `helix_calc.py` |
+| `08_patch_gnss_cp_sweep.bas` | Patch GNSS L1, polarisasi sirkular (sweep `Ct`: 3, 6, 9 mm) | 1,575 GHz | **Belum disimulasi**, varian sweep dari macro 06 |
+| `tools/helix_calc.py` | Helical mode aksial (dimensi awal, rumus Kraus) | 437 MHz atau 2,4 GHz | Kalkulator dimensi awal (macro 437 MHz di `07_helix_aksial.bas`) |
 
 File macro-nya sendiri belum dijalankan ulang di CST. Kalau ada baris yang error, buka issue dan sertakan pesan errornya.
 
@@ -41,6 +45,24 @@ Dimensi iterasi 2 (dipakai di macro): Wp 49,38, Lp 40,98, Wf 4,96, y0 14, g 1,5 
 | Yagi 3 elemen | 41,7 + j0,5 ohm | -20,8 dB | 7,6 dBi | 17,2 dB |
 
 Model NEC2 memakai kawat tanpa rugi di ruang bebas, tanpa boom, balun, dan kabel. Hasil di dunia nyata akan bergeser.
+
+## Catatan helical
+
+`tools/helix_calc.py` menghitung keliling, jarak lilitan, panjang aksial, dan ground plane. Gain dan HPBW itu perkiraan dari rumus Kraus. Impedansi sekitar 140 ohm, jadi butuh transformer atau tuning di CST. Macro 437 MHz tersedia di `macros/07_helix_aksial.bas` (**Belum disimulasi**), dibuat dengan `AnalyticalCurve` + `SweepCurve` dan transformer strip 1/4 lambda.
+
+## Cara membandingkan hasil
+
+Repo ini nggak menyertakan file project `.cst` karena file itu biner dan hanya terbentuk di CST. Lo cukup jalankan macro-nya dan bandingin hasilnya sendiri:
+
+1. Buka CST, buat project MWS baru yang kosong, lalu buka editor macro VBA.
+2. Tempel isi macro (misalnya `macros/06_patch_gnss_cp_1g575.bas`), tekan F5. Parameter tampil di Parameter List.
+3. Jalankan solver (Time Domain). Simpan project.
+4. Ambil S11 dengan dua cara:
+   - Menu ekspor Touchstone bawaan CST, atau
+   - `python tools/cst_to_s1p.py "NamaProject/Result/Storage.sdb" keluaran` untuk CST 2025 dengan 1 port.
+5. Bandingkan dengan `.s1p` di `results/`, atau plot dengan `matlab/plot_s11.m`.
+
+Hasil dari macro 06 belum ada di `results/` karena belum dibandingkan dengan simulasi lengkap. Kalau lo menjalankan dan mau menambahkannya, taruh di `results/cp_gnss_1g575/` dengan nama file yang jelas, lalu tulis angkanya di README.
 
 ## Cara pakai
 
