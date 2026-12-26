@@ -25,6 +25,7 @@ Windows bisa menampilkan peringatan "Windows protected your PC" karena aplikasin
 |---|---|---|---|
 | Patch | `1x1` | 0,3 sampai 15 GHz | sudah disimulasi di CST |
 | Array patch, 1, 2, atau 4 baris x 2, 4, atau 8 kolom | misalnya `2x4` | 0,3 sampai 15 GHz | 1x2, 2x2, 1x4, 2x4 sudah disimulasi di CST, ukuran lain belum |
+| Array dengan port terpisah: 2, 4, atau 8 port x 1, 2, atau 4 patch per port | `2x4 FR4 2.442 terpisah` (4 port, 2 patch per port) | 0,3 sampai 15 GHz | 1 patch per port sudah disimulasi di CST (1x2, FR4), sisanya baru dicek dengan simulasi FDTD sederhana di FR4 |
 | Patch sirkular RHCP atau LHCP | `sirkular` | 0,3 sampai 15 GHz | macro 06 dan 09, sudah disimulasi di CST |
 | Vivaldi, pita sangat lebar | `vivaldi` | 0,3 sampai 15 GHz | skala macro 05, sudah disimulasi di CST |
 | Monopole cakram, pita sangat lebar | `cakram` | 0,3 sampai 15 GHz | rumus, belum disimulasi di CST |
@@ -45,6 +46,8 @@ Hasilnya di `antena_buatan/`:
 - Contoh di FR4: satu patch 3,2 mm di 2,44 GHz mendapat bandwidth 78 MHz dan gain 3,6 dBi. Array 2x2 1,6 mm di 2,4 GHz mendapat 91 MHz dan 7,0 dBi. FR4 banyak rugi, jadi gain-nya jauh di bawah RT5880.
 - Versi CST selain 2025 belum diuji. Kalau alatnya gagal di versi lain, file `.bas` di `antena_buatan/` atau `macros/` tetap bisa ditempel ke editor macro CST.
 - Sifat bahan memakai nilai umum. Cocokkan dengan datasheet papan yang dibeli, terutama FR4 yang bervariasi antar pabrik.
+- **Saluran catu array:** pilih **nyatu** untuk array yang langsung dipakai dengan satu kabel, atau **terpisah** kalau berkasnya mau dibelokkan. Di pilihan terpisah, tiap kolom berjarak 0,5 lambda dan punya port sendiri, berisi 1, 2, atau 4 patch berderet. Laporannya menampilkan pola lurus dan pola saat beda fasenya +90° dan -90° per port (sekitar 30° ke tiap sisi). Phase shifter dan penggabungnya, misalnya Wilkinson, belum termasuk.
+- **Setel lagi sampai pas:** kalau resonansinya sedikit meleset, tombol di halaman hasil (atau kata `teliti` di perintah) menyetel ulang sampai selisihnya paling banyak 0,05% dari frekuensi yang diminta. Antena yang dicetak tetap bisa meleset 1 sampai 2% karena toleransi bahan papan.
 - Konektor SMA ujung papan bisa ikut disimulasikan (pilihan `sma`). Modelnya umum, jadi cocokkan dengan konektor yang dibeli.
 - Untuk Vivaldi dan monopole cakram, frekuensi yang diisi adalah batas bawah pitanya.
 

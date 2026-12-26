@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 import buat_array
-from buat_array import KL, KL_LAIN, L, brick, ganti_seksi, nilai, parameter, tembaga
+from buat_array import KL, KL_LAIN, L, brick, ganti_seksi, nilai, parameter, rasio, tembaga
 from patch_calc import C, microstrip_w
 from patch_cp_calc import KAL_L, panjang, patch_cp, q_dan_r
 
@@ -88,11 +88,13 @@ def papan_wajar(P, awas, lebar, panjang_):
 
 
 # ---------------------------------------------------------------- patch linear dan array
-def rancang_patch(jenis, b0):
-    """Ukuran awal: ry dari impedansi tepi, kW kalau patch perlu dipersempit. -> (b, efisiensi)"""
+def rancang_patch(jenis, b0, seri=1):
+    """Ukuran awal: ry dari impedansi tepi, kW kalau patch perlu dipersempit. -> (b, efisiensi)
+
+    seri = banyaknya patch berderet pada satu saluran; impedansi tepinya tersambung paralel."""
     baris, kolom = map(int, jenis.split("x"))
     er, tand, h, f0 = b0["er"], b0["tand"], b0["h"], b0["f0"]
-    target = 50 if kolom == 1 else 100          # patch array dicatu saluran 100 ohm
+    target = 50 * seri if kolom == 1 else 100   # patch array dicatu saluran 100 ohm
     kw = 1.0
     while True:
         W = kw * C / (2 * f0) * math.sqrt(2 / (er + 1))
@@ -155,6 +157,81 @@ def patch(jenis, b0):
             "macro": buat_array.macro(baris, kolom, b, "dibuat lewat BUAT_ANTENA.bat.").replace("farfield (f0)", "farfield (x1)"),
             "frek": "kL", "cocok": ("ry", 0.02, 0.46), "arah": (0, 0), "planar": planar,
             "info": f"Perkiraan efisiensi {100 * eff:.0f}%, bandwidth {lebar_pita(b['er'], b['tand'], b['h'], b['f0']):.0f} MHz"}
+
+
+def seksi(s, nama):
+    b = s.index(f'    AddToHistory "{nama}"')
+    a = s.rindex('    s = ""\n', 0, b)
+    return a, s.index("\n", b) + 1
+
+
+def patch_terpisah(jenis, b0):
+    """Kolom patch berjarak 0,5 lambda, tiap kolom punya saluran dan port 50 ohm sendiri. Untuk berkas yang bisa dibelokkan.
+
+    Patch dalam satu kolom berderet lewat saluran 1/2 lambda, jadi semuanya sefase dan impedansi tepinya paralel. Salurannya
+    50 ohm: makin lebar, makin jauh resonansi lain yang patch-nya saling berlawanan fase."""
+    m, n = map(int, jenis.split("x"))
+    b, eff = rancang_patch("1x1", b0, m)
+    d = patch("1x1", {**b, "eff": eff})
+    P1 = {k: v for k, v in d["param"] if k not in ("Ws", "yatas")}
+    if m > 1:
+        ee = rasio(50, b["er"])[1]
+        P1.update(Ls=f"299.792458/(f0*{math.sqrt(ee):.4f})/2", dy="Lp+Ls")
+    param = [*P1.items(), ("yatas", (f"{m - 1}*dy+" if m > 1 else "") + "Lp/2+0.15*lam0"), ("dx", "0.5*lam0"), ("Ws", f"{n - 1}*dx+Wp+0.3*lam0")]
+    P = nilai(param)
+
+    def kolom(x):
+        """[(tanda, x0, x1, y0, y1)] satu keping tembaga, urut dari patch terbawah"""
+        k = [(1, f"{x}-Wp/2", f"{x}+Wp/2", "-Lp/2", "Lp/2"), (-1, f"{x}-w50/2-g", f"{x}+w50/2+g", "-Lp/2", "-Lp/2+y0"),
+             (1, f"{x}-w50/2", f"{x}+w50/2", "ybawah", "-Lp/2+y0")]
+        for r in range(1, m):
+            k += [(1, f"{x}-w50/2", f"{x}+w50/2", f"{r - 1}*dy+Lp/2", f"{r}*dy-Lp/2"), (1, f"{x}-Wp/2", f"{x}+Wp/2", f"{r}*dy-Lp/2", f"{r}*dy+Lp/2")]
+        return k
+    pusat = [f"({k - (n - 1) / 2:g})*dx" for k in range(n)]
+    s = pasang_param(d["macro"][d["macro"].index("\nOption Explicit"):], param)
+    geo = ""
+    for i, x in enumerate(pusat, 1):
+        for j, (tanda, *kotak) in enumerate(kolom(x)):
+            nama = "Celah" if tanda < 0 else f"Patch{i}" if j == 0 else f"Bagian{i}{j}"
+            geo += brick(nama, "Vacuum" if tanda < 0 else "Copper (annealed)", *kotak)
+            if j:
+                geo += L(f'Solid.{"Add" if tanda > 0 else "Subtract"} "Antenna:Patch{i}", "Antenna:{nama}"')
+    s = ganti_seksi(s, "patch 1", geo)
+    a, z = seksi(s, "port 1")
+    port, semua = s[a:z], ""
+    for i, x in enumerate(pusat, 1):
+        q = port.replace('.PortNumber ""1""', f'.PortNumber ""{i}""').replace('"port 1"', f'"port {i}"')
+        q, ganti = re.subn(r'\.Xrange ""[^\n]*?"" & vbLf', f'.Xrange ""{x}-(w50/2+4*h)"", ""{x}+(w50/2+4*h)""" & vbLf', q)
+        assert ganti == 1 and f'""{i}""' in q
+        semua += q + "\n"
+    s = s[:a] + semua.rstrip("\n") + "\n" + s[z:]
+    s, ganti = re.subn(r'\.StimulationPort ""\w+""', '.StimulationPort ""All""', s)
+    assert ganti == 1
+    stop, awas = list(d["stop"]), [a for a in d["awas"] if "60 cm" not in a]
+    if P["dx"] < P["w50"] + 8 * b["h"] or P["dx"] - P["Wp"] < 2 * b["h"]:
+        stop.append("patch terlalu rapat untuk papan setebal ini. Pakai papan lebih tipis.")
+    if m > 1:
+        awas.append("patch dalam satu port tersambung berderet, jadi pitanya bisa lebih sempit dan berkasnya sedikit bergeser kalau frekuensinya berubah.")
+    awas.append("butuh phase shifter dan penggabung (misalnya Wilkinson) di luar antena. Ruginya belum dihitung.")
+    papan_wajar(P, awas, P["Ws"], P["yatas"] - P["ybawah"])
+
+    def planar(p):
+        Q = nilai([(k, p.get(k, v)) for k, v in param])
+        ev = lambda e: eval(e, {"__builtins__": {}}, Q)
+        kotak = (-Q["Ws"] / 2, Q["Ws"] / 2, Q["ybawah"], Q["yatas"])
+        return {"atas": kontur([(t, *map(ev, k)) for x in pusat for t, *k in kolom(x)]), "bawah": [persegi(*kotak)], "papan": kotak,
+                "h": b["h"], "ybawah": Q["ybawah"]}
+
+    def ukuran(P):
+        u = d["ukuran"]({k: v for k, v in P.items() if k not in ("dx", "dy")})[:-1]
+        if m > 1:
+            u.append(("Saluran antar patch dalam satu port", f"{P['Ls']:.2f} mm"))
+        return u + [("Jarak patch", f"{P['dx']:.1f} mm mendatar" + (f", {P['dy']:.1f} mm tegak" if m > 1 else "")),
+                    ("Papan", f"{P['Ws']:.1f} x {P['yatas'] - P['ybawah']:.1f} mm, tebal {b['h']} mm")]
+
+    judul = f"Array {jenis}, {n} port terpisah, {b['nama']}"
+    return {**d, "judul": judul, "param": param, "macro": kepala(judul) + s, "stop": stop, "awas": awas, "planar": planar, "port": n, "ukuran": ukuran,
+            "jendela": 0.06 if m > 1 else 0.1}      # resonansi lawan fase paling dekat sekitar 10% dari f0
 
 
 # ---------------------------------------------------------------- patch polarisasi sirkular

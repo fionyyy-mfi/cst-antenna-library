@@ -24,7 +24,7 @@ with TemporaryDirectory() as t:
         return r.status, r.read().decode("utf-8")
 
     # semua pilihan di menu punya desain, gambar, dan pola
-    for args in ("1x1 FR4 2.4", "2x2 FR4 2.44 pita=60 sma", "4x8 RT5880 5.8", "sirkular RT5880 1.575 lhcp", "1x1 Lain 2.4 1.6 er=4.4 tand=0.02",
+    for args in ("1x1 FR4 2.4", "2x2 FR4 2.44 pita=60 sma", "4x8 RT5880 5.8", "1x4 FR4 2.442 terpisah", "2x4 RT5880 2.442 terpisah", "sirkular RT5880 1.575 lhcp", "1x1 Lain 2.4 1.6 er=4.4 tand=0.02",
                  "cakram FR4 3.1", "vivaldi RO4003C 5", "dipole 0.921", "yagi 2,4", "helical 0.437 n=7", "horn 11.7 gain=15"):
         kode, isi = minta("/api/desain", {"args": args.split()})
         d = json.loads(isi)
@@ -33,7 +33,7 @@ with TemporaryDirectory() as t:
 
     # isian salah ditolak dengan pesan pendek
     for args in ([], ["2x2", "FR4", "99"], ["2x2", "FR4", "abc"], ["3x3", "FR4", "2.4"], ["2x2", "FR4", "2.4", "1.6", "x&calc"], ["1x1", "FR4", "2.44", "pita=900"],
-                 ["1x1", "FR4", "nan"], ["1x1", "Lain", "2.4", "1.6"], [5]):
+                 ["1x1", "FR4", "nan"], ["1x1", "Lain", "2.4", "1.6"], ["1x1", "FR4", "2.4", "terpisah"], [5]):
         kode, isi = minta("/api/desain", {"args": args})
         assert kode == 400 and 5 < len(json.loads(isi)["galat"]) < 300, (args, isi)
 
@@ -50,6 +50,18 @@ with TemporaryDirectory() as t:
     kode, isi = minta("/api/cst", {"folder": f'"{lama.parent}"'})
     assert kode == 400 and "2021" in isi, isi
     assert minta("/")[0] == 200 and minta("/laporan/contoh/2x2_RT5880_8GHz")[0] == 200 and minta("/laporan/..%2f..")[0] == 404
+
+    # versi lain yang masih berjalan di port yang sama tidak boleh dibuka sebagai program ini
+    dibuka, a.buka_jendela, a.PORT = [], (lambda url: dibuka.append(url) or "ada"), port
+    assert a.main() == "ada" and dibuka == [f"http://127.0.0.1:{port}"]
+    asli_awal, a.Layanan.do_GET = a.Layanan.do_GET, lambda s: s.kirim({"aplikasi": "buat-antena"})
+    threading.Thread(target=a.main, daemon=True).start()
+    for _ in range(50):
+        if len(dibuka) > 1:
+            break
+        time.sleep(0.1)
+    assert len(dibuka) == 2 and dibuka[1] != dibuka[0], dibuka
+    a.Layanan.do_GET = asli_awal
 
     # halaman web lain tidak boleh memerintah aplikasi ini
     assert minta("/api/status", Host="jahat.com")[0] == 403

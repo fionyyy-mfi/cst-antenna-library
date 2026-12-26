@@ -3,6 +3,7 @@
 Dijalankan oleh BuatAntena.exe atau BUAT_ANTENA.bat tanpa perintah. Simulasi memakai Python bawaan CST.
 """
 import glob
+import hashlib
 import json
 import math
 import os
@@ -46,8 +47,11 @@ from kegunaan import dari_hasil, kegunaan, sifat  # noqa: E402
 from laporan import file_cetak  # noqa: E402
 
 PORT = 8765
+VERSI = "1.3"
+# sidik isi program, supaya versi lama yang masih berjalan tidak dikira program yang sama
+SIDIK = hashlib.sha256(b"".join(f.read_bytes() for f in sorted((DASAR / "tools").glob("*.*")) if f.suffix in (".py", ".html"))).hexdigest()[:12]
 CONTOH = DASAR / "docs" / "contoh"
-KERJA = {"proses": None, "sifat": None, "baris": [], "judul": None, "f0": None, "folder": None, "pakai": None, "mulai": 0, "selesai": 0, "gagal": False}
+KERJA = {"proses": None, "args": [], "setel": False, "sifat": None, "baris": [], "judul": None, "f0": None, "folder": None, "pakai": None, "mulai": 0, "selesai": 0, "gagal": False}
 KUNCI = threading.Lock()
 TERAKHIR = [time.time()]
 
@@ -72,6 +76,8 @@ CST = [cari_cst()]
 
 
 def jalankan(args, d, s):
+    KERJA["args"] = [a for a in args if a not in ("teliti", "sekali", "sma") and not a.startswith("awal=")]
+    KERJA["setel"] = bool(d["frek"] and not d.get("pita") and not d.get("sirkular"))
     bat = Path(CST[0]) / "python" / "python.bat"
     env = {**{k: v for k, v in os.environ.items() if not k.startswith(("_PYI", "PYTHON"))},
            "PYTHONPATH": str(Path(CST[0]) / "python_cst_libraries"), "PYTHONIOENCODING": "utf-8", "ANTENA_APLIKASI": "1", "PYTHONDONTWRITEBYTECODE": "1"}
@@ -106,7 +112,7 @@ def jalankan(args, d, s):
 
 
 # ---------------------------------------------------------------- data untuk tampilan
-def perkiraan_pola(jenis, P, o):
+def perkiraan_pola(jenis, P, o, belok=0):
     """Bentuk pancaran kasar dari rumus buku: [(sudut, dB)], 0 derajat = arah utama. Bukan hasil simulasi."""
     def berkas(lebar, belakang):
         n = math.log(0.5) / math.log(math.cos(math.radians(lebar / 2)))
@@ -122,7 +128,7 @@ def perkiraan_pola(jenis, P, o):
         satu = berkas(85, 0.02)
 
         def f(a):
-            u = math.pi * 0.75 * math.sin(a)
+            u = math.pi * (0.5 if o.get("terpisah") else 0.75) * math.sin(a) + math.radians(belok) / 2
             af = 1 if abs(math.sin(u)) < 1e-9 else math.sin(n * u) / (n * math.sin(u))
             return satu(a) * af * af
     g = [(a, f(math.radians(a))) for a in range(0, 360, 2)]
@@ -136,6 +142,7 @@ def desain(args):
     pl = d["planar"]({}) if d["planar"] and not d["stop"] else None
     return {"jenis": jenis, "judul": d["judul"], "f0": f0, "ukuran": d["ukuran"](P), "info": d["info"], "catatan": d["awas"], "masalah": d["stop"],
             "tebal": b and b["h"], "papan": pl and {k: pl[k] for k in ("atas", "bawah", "papan")},
+            "port": d.get("port", 0), "belok": [perkiraan_pola(jenis, P, o, x) for x in (90, -90)] if d.get("port") else [],
             "param": {k: v for k, v in P.items() if jenis in LOGAM}, "pola": perkiraan_pola(jenis, P, o),
             "guna": None if d["stop"] else kegunaan(sifat(jenis, f0, b, o))}
 
@@ -145,7 +152,7 @@ def simpan(args):
     jenis, f0, b, _, d = dari_permintaan(args)
     if d["stop"]:
         sys.exit(" ".join(d["stop"]))
-    dasar = re.sub(r"[^\w]+", "p", "_".join(["desain", jenis, *([b["nama"]] if b else []), f"{f0:g}"])) + "GHz"
+    dasar = re.sub(r"[^\w]+", "p", "_".join(["desain", jenis, *(["terpisah"] if d.get("port") else []), *([b["nama"]] if b else []), f"{f0:g}"])) + "GHz"
     folder, n = KELUARAN / dasar, 2
     while folder.exists():
         folder, n = KELUARAN / f"{dasar}_{n}", n + 1
@@ -208,9 +215,12 @@ def status():
     p, f = KERJA["proses"], KERJA["folder"] and KELUARAN / KERJA["folder"]
     jalan = p is not None and not KERJA["selesai"]
     hasil = baca_hasil(f) if f and not jalan else []
+    m = re.match(r"([\d.]+) GHz", dict(hasil).get("Resonansi", ""))
+    meleset = float(m[1]) / KERJA["f0"] - 1 if m and KERJA["setel"] and not KERJA["gagal"] else None
     return {"ada": p is not None, "jalan": jalan, "gagal": KERJA["gagal"], "judul": KERJA["judul"], "f0": KERJA["f0"], "folder": KERJA["folder"],
             "detik": int((KERJA["selesai"] or time.time()) - KERJA["mulai"]) if p else 0, "baris": KERJA["baris"][-60:],
             "kurva": kurva(f) if f else [], "pakai": KERJA["pakai"], "hasil": hasil,
+            "meleset": meleset and round(100 * meleset, 3), "args": KERJA["args"],
             "guna": kegunaan(dari_hasil(KERJA["sifat"], dict(hasil))) if hasil and not KERJA["gagal"] else None}
 
 
@@ -246,7 +256,7 @@ class Layanan(BaseHTTPRequestHandler):
         if jalur == "/":
             return self.kirim((DASAR / "tools" / "aplikasi.html").read_bytes(), "text/html; charset=utf-8")
         if jalur == "/api/awal":
-            return self.kirim({"aplikasi": "buat-antena", "bahan": BAHAN, "baris": BARIS, "kolom": KOLOM, "cst": CST[0], "keluaran": str(KELUARAN)})
+            return self.kirim({"aplikasi": "buat-antena", "versi": VERSI, "sidik": SIDIK, "bahan": BAHAN, "baris": BARIS, "kolom": KOLOM, "cst": CST[0], "keluaran": str(KELUARAN)})
         if jalur == "/api/status":
             return self.kirim(status())
         if jalur == "/api/riwayat":
@@ -326,7 +336,7 @@ def main():
     url = f"http://127.0.0.1:{PORT}"
     try:                                        # sudah terbuka: tampilkan lagi yang itu
         with urllib.request.urlopen(f"{url}/api/awal", timeout=1) as r:
-            if json.load(r).get("aplikasi") == "buat-antena":
+            if json.load(r).get("sidik") == SIDIK:
                 return buka_jendela(url)
     except (OSError, ValueError):
         pass

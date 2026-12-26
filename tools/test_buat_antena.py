@@ -84,6 +84,36 @@ with TemporaryDirectory() as t:
     assert (Path(t) / "tes.dxf").read_text().count("POLYLINE") == 3 and (Path(t) / "tes_gerber.zip").stat().st_size > 500
 assert jadi > 380, (jadi, ditolak)
 
+# array dengan port terpisah: satu keping tembaga dan satu port per kolom, tidak saling menyentuh
+with TemporaryDirectory() as t:
+    for jenis in a.PATCH[1:]:
+        for nama in BAHAN:
+            for f0 in (0.915, 2.442, 5.8):
+                d, n, m = a.rancang(jenis, f0, bahan(nama, f0), terpisah=True), int(jenis[-1]), int(jenis[0])
+                assert not d["stop"], (jenis, nama, f0, d["stop"])
+                P = nilai(d["param"])
+                pl, (judul, teks) = d["planar"]({}), isi(d["macro"], t)
+                assert len(pl["atas"]) == n and all(luas(p) > 0.8 * m * P["Wp"] * P["Lp"] for p in pl["atas"])
+                assert [j for j in judul if j.startswith("port ")] == [f"port {i + 1}" for i in range(n)]
+                assert teks.count(".PortNumber") == n and '.StimulationPort "All"' in teks
+                assert abs(nilai(d["param"])["dx"] - 299.792458 / f0 / 2) < 0.01
+                laporan.file_cetak(Path(t), "tes", pl)
+                assert (Path(t) / "tes.dxf").read_text().count("POLYLINE") == n + 2
+
+# menggabungkan pola empat port ideal berjarak 0,5 lambda: 90 derajat per patch membelokkan berkas 30 derajat
+E = {}
+for n in range(1, 5):
+    for bidang in ("XZ", "YZ"):
+        fase = lambda s: math.pi * (n - 2.5) * math.sin(math.radians(s)) if bidang == "XZ" else 0
+        E[n, bidang] = [(s, 0, 2 * complex(math.cos(fase(s)), math.sin(fase(s)))) for s in range(0, 360, 3)]
+lurus = laporan.analisis({"XZ": a.gabung(E, 4, "XZ", 0)})
+assert abs(lurus["gain"] - 10 * math.log10(16)) < 0.01 and abs(lurus["lebar"]["XZ"] - 26) < 1.5
+for langkah, arah in ((90, -30), (-90, 30)):
+    pola = dict(a.gabung(E, 4, "XZ", langkah))
+    assert abs(pola[arah % 360] - 10 * math.log10(16)) < 0.01, (langkah, arah)
+S = {"S1,1": ([1, 2], [0.1, 0.5]), "S2,1": ([1, 2], [0.9, 0.9]), "S2,2": ([1, 2], [0.3j, 0.2])}
+assert a.port_terburuk({"s": S})["s"]["S1,1"] == ([1, 2], [0.3, 0.5])
+
 
 
 # pita WiFi 2,4 GHz: FR4 harus naik ke 3,2 mm, dan target mustahil harus ditolak
@@ -135,6 +165,13 @@ kl0 = nilai(d["param"])["kL"]
 for geser, tepi in ((0.97, 220), (1.03, 220), (0.98, 130), (1.0, 420), (0.96, 330)):
     _, u, log = jalan(lambda p, _: resonator(2.4, 2.4 * geser * kl0 / p["kL"], tepi * math.cos(math.pi * p["ry"]) ** 2), d, 5)
     assert u["s0"] < -12, (geser, tepi, log)
+
+# setelan teliti: resonansi harus jatuh tepat di f0 walau titik awalnya meleset
+for geser, tepi in ((0.97, 220), (1.02, 300), (1.004, 260)):
+    Prj.terbuka = 0
+    with contextlib.redirect_stdout(io.StringIO()) as log:
+        p, u, _ = a.setel(lambda p, _: resonator(2.4, 2.4 * geser * (kl0 / p["kL"]) ** 0.9, tepi * math.cos(math.pi * p["ry"]) ** 2), d, 7, teliti=True)
+    assert abs(u["fmin"] / 2.4 - 1) <= a.TELITI and u["s0"] <= -20, (geser, tepi, log.getvalue())
 
 d = antena.helical(0.437, 5)
 for z in (25, 90):

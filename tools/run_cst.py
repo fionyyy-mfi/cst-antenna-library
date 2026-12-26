@@ -79,6 +79,19 @@ Close #1
 End Sub'''
 
 
+def vba_pola_port(monitor, port, keluaran, langkah=3):
+    """VBA: gain realized dan fase kedua komponen medan tiap port di bidang XZ dan YZ, untuk digabung dengan beda fase."""
+    baris = ["Sub Main", "Dim a As Integer, k As Integer, t As Double, p As Double, b As String", f'Open "{keluaran}" For Output As #1']
+    for n in range(1, port + 1):
+        nama = f"{monitor} [{n}]"
+        titik = [f'Str(FarfieldPlot.CalculatePoint(t, p, "Spherical linear {c}", "{nama}"))' for c in ("theta abs", "theta phase", "phi abs", "phi phase")]
+        baris += [f'SelectTreeItem "Farfields\\{nama}"', 'FarfieldPlot.SetPlotMode "realized gain"', 'FarfieldPlot.SetScaleLinear "True"',
+                  "FarfieldPlot.Plot", "For k = 0 To 1", f"For a = 0 To 359 Step {langkah}", 'b = "XZ"', 'If k = 1 Then b = "YZ"',
+                  "t = a", "p = 90 * k", "If a > 180 Then", "t = 360 - a", "p = 90 * k + 180", "End If",
+                  f'Print #1, "{n};" & b & ";" & Str(a) & ";" & ' + ' & ";" & '.join(titik), "Next a", "Next k"]
+    return "\n".join(baris + ["Close #1", "End Sub"])
+
+
 def model(prj):
     """Antarmuka 3D project. Di CST versi lama namanya modeler, bukan model3d."""
     return prj.model3d if hasattr(prj, "model3d") else prj.modeler

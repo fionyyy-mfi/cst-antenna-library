@@ -27,6 +27,7 @@ Windows may show a "Windows protected your PC" warning because the app is not si
 |---|---|---|---|
 | Patch | `1x1` | 0.3 to 15 GHz | simulated in CST |
 | Patch array, 1, 2, or 4 rows x 2, 4, or 8 columns | for example `2x4` | 0.3 to 15 GHz | 1x2, 2x2, 1x4, 2x4 simulated in CST, other sizes not yet |
+| Arrays with separate ports: 2, 4, or 8 ports x 1, 2, or 4 patches per port | `2x4 FR4 2.442 terpisah` (4 ports, 2 patches each) | 0.3 to 15 GHz | 1 patch per port simulated in CST (1x2, FR4), the rest only checked with a simple FDTD simulation on FR4 |
 | Circularly polarized patch, RHCP or LHCP | `sirkular` | 0.3 to 15 GHz | macros 06 and 09, simulated in CST |
 | Vivaldi, ultra-wideband | `vivaldi` | 0.3 to 15 GHz | scaled from macro 05, simulated in CST |
 | Printed disc monopole, ultra-wideband | `cakram` | 0.3 to 15 GHz | formulas, not yet simulated in CST |
@@ -47,6 +48,8 @@ The results are in `antena_buatan/`:
 - Examples on FR4: a single 3.2 mm patch at 2.44 GHz reached 78 MHz bandwidth and 3.6 dBi gain. A 1.6 mm 2x2 array at 2.4 GHz reached 91 MHz and 7.0 dBi. FR4 is lossy, so its gain is far below RT5880.
 - CST versions other than 2025 have not been tested. If the tool fails in another version, the `.bas` files in `antena_buatan/` or `macros/` can still be pasted into the CST macro editor.
 - Material properties are typical values. Check them against the datasheet of the board you buy, especially FR4, which varies between manufacturers.
+- **Array feed:** choose **nyatu** (joined) for an array that works with a single cable, or **terpisah** (separate) to steer the beam. With separate ports, the columns are 0.5 wavelength apart and each has its own port, with 1, 2, or 4 patches in series. The report shows the broadside pattern and the patterns with +90° and -90° phase steps per port (about 30° to each side). The phase shifters and the combiner, such as a Wilkinson, are not included.
+- **Setel lagi sampai pas (retune to the exact frequency):** if the resonance is slightly off, a button on the results page (or the word `teliti` in the command) retunes it to within 0.05% of the requested frequency. A fabricated antenna can still be off by 1 to 2% because of board material tolerance.
 - An edge-launch SMA connector can be included in an extra simulation (the `sma` option). The model is generic, so check it against the connector you buy.
 - For the Vivaldi and the disc monopole, the frequency you enter is the lower band edge.
 

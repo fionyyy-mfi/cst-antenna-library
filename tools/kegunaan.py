@@ -70,8 +70,11 @@ def sifat(jenis, f0, b, o):
     baris, kolom = map(int, jenis.split("x")) if jenis != "sirkular" else (1, 1)
     n = baris * kolom
     efisiensi = 10 * math.log10(q_patch(b["er"], b["tand"], b["h"], f0)[1])
-    arah = 7.9 + 10 * math.log10(n) if n > 1 else 5.4 + 5.5 / b["er"]
-    catu = 1.6 * 27.3 * b["tand"] * math.log2(n) if n > 1 else 0
+    if o.get("terpisah"):                       # jarak 0,5 lambda, jadi sedikit lebih rendah daripada array biasa. Belum termasuk rugi luar
+        catu, arah = 0, 6.6 + 10 * math.log10(n)
+    else:
+        catu = 1.6 * 27.3 * b["tand"] * math.log2(n) if n > 1 else 0
+        arah = 7.9 + 10 * math.log10(n) if n > 1 else 5.4 + 5.5 / b["er"]
     bw = lebar_pita(b["er"], b["tand"], b["h"], f0, jenis == "sirkular")
     return {"f1": f - bw / 2, "f2": f + bw / 2, "gain": arah + efisiensi - catu,
             "pol": ("LHCP" if o.get("lhcp") else "RHCP") if jenis == "sirkular" else "linear"}

@@ -2,11 +2,14 @@
 
   BUAT_ANTENA.bat 2x2 FR4 2.4                 jenis (array: baris x kolom), bahan, GHz, lalu tebal papan (mm) kalau mau
   BUAT_ANTENA.bat 1x1 FR4 2.44 pita=83.5 sma  pita minimal (MHz), konektor SMA
+  BUAT_ANTENA.bat 1x4 FR4 2.44 terpisah       tiap kolom punya port sendiri, untuk berkas yang bisa dibelokkan. 2x4 = 4 port, 2 patch per port
+  BUAT_ANTENA.bat 1x1 FR4 2.4 teliti          setel sampai resonansinya pas di f0 (meleset paling banyak 0,05%)
   BUAT_ANTENA.bat sirkular RT5880 1.575 lhcp  polarisasi sirkular, bawaannya RHCP
   BUAT_ANTENA.bat yagi 0.921                  dipole, yagi, helical (n=5), dan horn (gain=18) tanpa bahan
   BUAT_ANTENA.bat 1x1 Lain 2.4 1.6 er=4.4 tand=0.02   bahan sendiri
 Project CST, S11, pola radiasi, laporan, dan file cetak disimpan di antena_buatan/<nama>/.
 """
+import cmath
 import csv
 import math
 import os
@@ -20,11 +23,12 @@ import antena
 from antena import BAHAN, lebar_pita, tebal_saran
 from buat_array import nilai
 from laporan import analisis, file_cetak, tulis
-from run_cst import ar_db, korslet, model, simulasi, vba_pola
+from run_cst import ar_db, korslet, model, simulasi, vba_pola, vba_pola_port
 
 KELUARAN = Path(os.environ.get("ANTENA_KELUARAN") or Path(__file__).resolve().parent.parent / "antena_buatan")
 BARIS, KOLOM = (1, 2, 4), (2, 4, 8)
 PATCH = ("1x1", *(f"{b}x{k}" for b in BARIS for k in KOLOM))
+TELITI = 0.0005          # selisih resonansi terhadap f0 yang dianggap pas
 LOGAM = ("dipole", "yagi", "helical", "horn")   # tanpa papan
 JENIS = (*PATCH, "sirkular", "cakram", "vivaldi", *LOGAM)
 
@@ -33,7 +37,9 @@ def batas_frek(jenis):
     return (0.1, 40) if jenis in LOGAM else (0.3, 15)
 
 
-def rancang(jenis, f0, b=None, lhcp=False, n=5, gain=18):
+def rancang(jenis, f0, b=None, lhcp=False, n=5, gain=18, terpisah=False):
+    if terpisah:
+        return antena.patch_terpisah(jenis, b)
     if jenis in PATCH:
         return antena.patch(jenis, b)
     if jenis == "sirkular":
@@ -58,19 +64,26 @@ def desibel(h):
     return f, [20 * math.log10(max(abs(x), 1e-6)) for x in s]
 
 
-def ukur(h, d, pita=0):
+def ukur(h, d, pita=0, teliti=False):
     f, db = desibel(h)
     f0 = d["f0"]
-    k = min((i for i in range(len(f)) if abs(f[i] / f0 - 1) < 0.1), key=lambda i: db[i])
+    k = min((i for i in range(len(f)) if abs(f[i] / f0 - 1) < d.get("jendela", 0.1)), key=lambda i: db[i])
+    fmin = f[k]
+    if 0 < k < len(f) - 1:                      # puncak parabola tiga titik, lebih halus daripada jarak titik frekuensinya
+        x, y, z = (10 ** (db[i] / 10) for i in (k - 1, k, k + 1))
+        if x + z > 2 * y:
+            fmin += (f[k + 1] - f[k]) * (x - z) / (x + z - 2 * y) / 2
     n = a = c = min(range(len(f)), key=lambda i: abs(f[i] - f0))
     if db[n] < -10:
         while a > 0 and db[a - 1] < -10:
             a -= 1
         while c < len(f) - 1 and db[c + 1] < -10:
             c += 1
-    u = {"fmin": f[k], "smin": db[k], "s0": db[n], "f1": f[a], "f2": f[c], "bw": 1000 * (f[c] - f[a]), "mentok": a == 0 or c == len(f) - 1,
+    u = {"fmin": fmin, "smin": db[k], "s0": db[n], "f1": f[a], "f2": f[c], "bw": 1000 * (f[c] - f[a]), "mentok": a == 0 or c == len(f) - 1,
          "skor": max(v for x, v in zip(f, db) if x == f[n] or abs(x - f0) <= pita / 2000)}
     u["lulus"] = u["skor"] <= (-10 if pita else -15)
+    if teliti:
+        u["lulus"] = u["s0"] <= -20 and u["skor"] <= -10 and (not d["frek"] or abs(fmin / f0 - 1) <= TELITI)
     faktor = [(float(re.search(r"x([\d.]+)", b["monitor"])[1]), b) for b in h["ff"]]
     tengah = next((b for x, b in faktor if x == 1), None)
     u["gain"] = 10 * math.log10(max(float(tengah["abs"]), 1e-9)) if tengah else float("nan")
@@ -85,14 +98,14 @@ def ukur(h, d, pita=0):
         u["kutub"] = "RHCP" if float(tengah["rhcp"]) > float(tengah["lhcp"]) else "LHCP"
         if len(titik) > 1:                      # patch: axial ratio lebih sulit daripada S11, jadi itu yang dinilai
             u["skor"] = u["ar"] + max(0, u["s0"] + 10)
-            u["lulus"] = u["ar"] < 1.5 and u["s0"] < -10
+            u["lulus"] = u["ar"] < (1 if teliti else 1.5) and u["s0"] < -10
     return u
 
 
-def setel(sim, d, maks, pita=0):
+def setel(sim, d, maks, pita=0, awal=None, teliti=False):
     """Ulangi simulasi sambil menggeser parameter. -> (parameter, ukuran, hasil) terbaik"""
     P, frek, cocok = nilai(d["param"]), d["frek"], d["cocok"]
-    p = {k: P[k] for k in (frek, cocok and cocok[0]) if k}
+    p = {k: (awal or {}).get(k, P[k]) for k in (frek, cocok and cocok[0]) if k}
     cp_patch = d.get("sirkular") and frek
     terbaik, acuan, faktor, maju = None, None, 1.08 if cp_patch else 1.2, False
     if not p:
@@ -105,7 +118,7 @@ def setel(sim, d, maks, pita=0):
                 raise
             print("  Simulasi ini gagal, pakai hasil terbaik sebelumnya.")
             break
-        u = {**ukur(h, d, pita), "run": f"run{i}"}
+        u = {**ukur(h, d, pita, teliti), "run": f"run{i}"}
         print("  S11 {s0:.1f} dB di f0, minimum {smin:.1f} dB di {fmin:.4f} GHz, gain {gain:.1f} dBi".format(**u)
               + (f", axial ratio {u['ar']:.1f} dB" if "ar" in u else ""), flush=True)
         buang = terbaik
@@ -129,7 +142,7 @@ def setel(sim, d, maks, pita=0):
             geser, mutu = min(u["titik_ar"], key=lambda t: t[1])
         else:
             geser, mutu = (u["fmin"] / d["f0"], u["smin"]) if frek else (1, u["s0"])
-        if abs(geser - 1) > 0.0015:
+        if abs(geser - 1) > (TELITI if teliti else 0.0015):
             p = {**p, frek: p[frek] * geser}
         elif not cocok:
             break
@@ -159,6 +172,31 @@ def baca_pola(prj, file):
         return {}
 
 
+def port_terburuk(h):
+    """Array berport banyak disetel memakai S11 terburuk di antara semua portnya, dan koplingnya dicatat."""
+    sendiri = [h["s"][k] for k in h["s"] if len(set(k[1:].split(","))) == 1]
+    h["s"]["S1,1"] = sendiri[0][0], [max((abs(x) for x in titik)) for titik in zip(*(s for _, s in sendiri))]
+    return h
+
+
+def baca_pola_port(prj, file, port):
+    """-> {(port, bidang): [(sudut, E theta, E phi)]}, amplitudo dikuadratkan = gain realized"""
+    model(prj)._execute_vba_code(vba_pola_port("farfield (x1)", port, file))
+    E = {}
+    for n, bidang, a, *k in csv.reader(file.open(), delimiter=";"):
+        ta, tp, pa, pp = map(float, k)
+        E.setdefault((int(n), bidang), []).append((float(a), cmath.rect(math.sqrt(max(ta, 0)), math.radians(tp)),
+                                                   cmath.rect(math.sqrt(max(pa, 0)), math.radians(pp))))
+    return E
+
+
+def gabung(E, port, bidang, langkah):
+    """Pola saat semua port dicatu sama besar dengan beda fase `langkah` derajat antar port, daya total tetap 1."""
+    bobot = [cmath.rect(1 / math.sqrt(port), math.radians(langkah * n)) for n in range(port)]
+    return [(titik[0][0], 10 * math.log10(max(sum(abs(sum(w * t[c] for w, t in zip(bobot, titik))) ** 2 for c in (1, 2)), 1e-9)))
+            for titik in zip(*(E[n, bidang] for n in range(1, port + 1)))]
+
+
 # ---------------------------------------------------------------- pilihan pengguna
 def tebal_untuk_pita(jenis, nama, f0, pita):
     """Papan paling tipis yang memenuhi pita (MHz)."""
@@ -174,12 +212,15 @@ def tebal_untuk_pita(jenis, nama, f0, pita):
 
 def dari_argumen(a):
     opsi = {k.lower(): v for k, _, v in (x.partition("=") for x in a if "=" in x)}
-    kata = {x.lower() for x in a if x.lower() in ("sma", "lhcp", "rhcp", "sekali")}
+    kata = {x.lower() for x in a if x.lower() in ("sma", "lhcp", "rhcp", "sekali", "terpisah", "teliti")}
+    lama = opsi.pop("awal", None)
     pos = [x for x in a if "=" not in x and x.lower() not in kata]
     salah = f"{__doc__}\nJenis: {', '.join(JENIS)}\nBahan: {', '.join(BAHAN)}"
     if set(opsi) - {"pita", "n", "gain", "er", "tand"} or not pos or pos[0].lower() not in JENIS:
         sys.exit(salah)
     jenis, b = pos[0].lower(), None
+    if "terpisah" in kata and jenis not in PATCH[1:]:
+        sys.exit("Port terpisah hanya untuk array.")
     try:
         desimal = lambda x: float(x.replace(",", "."))
         o = {k: (int if k == "n" else desimal)(v) for k, v in opsi.items()}
@@ -208,13 +249,26 @@ def dari_argumen(a):
             er, tand, tebal = BAHAN[nama]
             h = tebal_isi or (tebal_untuk_pita(jenis, nama, f0, o["pita"]) if o["pita"] else tebal_saran(er, tand, tebal, f0))
         b = {"nama": nama, "er": er, "tand": tand, "h": h, "f0": f0}
-    return jenis, f0, b, {**o, "lhcp": "lhcp" in kata, "sma": "sma" in kata, "sekali": "sekali" in kata}
+    return jenis, f0, b, {**o, "lhcp": "lhcp" in kata, "sma": "sma" in kata, "sekali": "sekali" in kata, "terpisah": "terpisah" in kata, "teliti": "teliti" in kata, "awal": lama}
 
 
 def dari_permintaan(a):
     """-> (jenis, f0, bahan, opsi, desain)"""
     jenis, f0, b, o = dari_argumen(a)
-    return jenis, f0, b, o, rancang(jenis, f0, b, **{k: v for k, v in o.items() if k in ("lhcp", "n", "gain")})
+    return jenis, f0, b, o, rancang(jenis, f0, b, **{k: v for k, v in o.items() if k in ("lhcp", "n", "gain", "terpisah")})
+
+
+def titik_awal(d, nama):
+    """Parameter terakhir dari folder hasil sebelumnya, dengan resonansinya sudah digeser ke f0."""
+    folder = KELUARAN / nama
+    if not re.fullmatch(r"[\w-]+", nama) or not (folder / f"{nama}.bas").exists():
+        sys.exit("Hasil sebelumnya tidak ketemu.")
+    ada = dict(re.findall(r'MakeSureParameterExists ""(\w+)"", ""([^"]+)""', (folder / f"{nama}.bas").read_text(encoding="utf-8")))
+    p = {k: float(ada[k]) for k in (d["frek"], d["cocok"] and d["cocok"][0]) if k and k in ada}
+    m = re.search(r"^Resonansi\s+([\d.]+) GHz", (folder / "ringkasan.txt").read_text(encoding="utf-8"), re.M)
+    if m and d["frek"] in p:
+        p[d["frek"]] *= float(m[1]) / d["f0"]
+    return p
 
 
 def susun_hasil(d, u, info, pita):
@@ -254,11 +308,14 @@ def main():
         print("CATATAN:", a)
     if d["stop"]:
         sys.exit("TIDAK BISA DIBUAT: " + " ".join(d["stop"]))
-    if o.get("sma") and not d["planar"]:
-        print("CATATAN: konektor SMA hanya untuk antena di papan, jadi dilewati.")
-    maks = 1 if o.get("sekali") else 6 if jenis == "sirkular" else 5
+    port = d.get("port", 0)
+    if o.get("sma") and (not d["planar"] or port):
+        print("CATATAN: konektor SMA hanya untuk antena di papan dengan satu port, jadi dilewati.")
+        o["sma"] = False
+    awal = titik_awal(d, o["awal"]) if o["awal"] else None
+    maks = 1 if o.get("sekali") else 7 if o["teliti"] else 4 if port else 6 if jenis == "sirkular" else 5
 
-    dasar = re.sub(r"[^\w]+", "p", "_".join([jenis, *([b["nama"]] if b else []), f"{f0:g}"])) + "GHz"
+    dasar = re.sub(r"[^\w]+", "p", "_".join([jenis, *(["terpisah"] if port else []), *([b["nama"]] if b else []), f"{f0:g}"])) + "GHz"
     folder, n = KELUARAN / dasar, 2
     while folder.exists():                      # project lama mungkin masih terbuka di CST
         folder, n = KELUARAN / f"{dasar}_{n}", n + 1
@@ -273,10 +330,34 @@ def main():
     de = DesignEnvironment.connect_to_any_or_new()
     catatan, s_sma = list(d["awas"]), None
     with de.quiet_mode_enabled():
-        p, u, h = setel(lambda q, r: simulasi(de, cst.results, berkas, f"{folder.name}_{r}", q, buka=True, arah=d["arah"]), d, maks, o["pita"])
+        def sim(q, r):
+            h = simulasi(de, cst.results, berkas, f"{folder.name}_{r}", q, buka=True, arah=d["arah"])
+            return port_terburuk(h) if port else h
+        p, u, h = setel(sim, d, maks, o["pita"], awal, o["teliti"])
         print(f"Dipakai: {u['run']}", flush=True)
-        pola = baca_pola(h["prj"], folder / "pola_radiasi.csv")
-        info = analisis(pola) if pola else None
+        belok = []
+        if port:
+            pola, info = {}, None
+            try:
+                print("Menggabungkan pola semua port.", flush=True)
+                E = baca_pola_port(h["prj"], folder / "pola_tiap_port.csv", port)
+                lurus = {k: gabung(E, port, k, 0) for k in ("XZ", "YZ")}
+                info = analisis(lurus)
+                pola = {f"{k}, lurus": v for k, v in lurus.items()}
+                for langkah in (90, -90):
+                    t = gabung(E, port, "XZ", langkah)
+                    belok.append((langkah, analisis({"XZ": t})))
+                    pola[f"XZ, fase {langkah:+d}°"] = t
+                kiri, kanan = (math.sin(math.radians(i["sudut"])) for _, i in belok)
+                if kiri * kanan > -0.03:        # harus ke dua sisi yang berlawanan
+                    raise RuntimeError("arah beloknya tidak masuk akal, fase medan dari CST kemungkinan tidak terbaca")
+            except Exception:
+                belok, pola, info = [], {}, None
+                catatan.append("pola gabungan tidak terbaca. Gabungkan manual lewat Combine Results di CST.")
+                print("  Pola gabungan tidak terbaca:\n" + traceback.format_exc())
+        else:
+            pola = baca_pola(h["prj"], folder / "pola_radiasi.csv")
+            info = analisis(pola) if pola else None
         p = {k: round(v, 4) for k, v in p.items()}
         akhir, P = terapkan(d, p)
         berkas.write_text(akhir, encoding="utf-8")
@@ -306,6 +387,14 @@ def main():
         except Exception:
             pass                                # hanya memilih tampilan
     hasil = susun_hasil(d, u, info, o["pita"])
+    if port:
+        for langkah, i in belok:
+            a = i["sudut"] - 360 if i["sudut"] > 180 else i["sudut"]
+            hasil.append((f"Belok, beda fase {langkah:+d}° per port", f"arah {a:+.0f}°, gain {i['gain']:.1f} dBi"
+                          + (f", lobe lain {i['lobe']:.1f} dB" if i["lobe"] is not None else "")))
+        f, s = h["s"]["S2,1"]
+        hasil.append(("Kopling port bersebelahan", f"{20 * math.log10(max(abs(s[min(range(len(f)), key=lambda k: abs(f[k] - f0))]), 1e-6)):.1f} dB"))
+        catatan.append("S11 di sini memakai port yang terburuk. Gain dihitung dengan semua port dicatu sama besar, tanpa rugi phase shifter dan penggabung.")
     if s_sma:
         hasil.append(("S11 di f0 dengan SMA", f"{us['s0']:.1f} dB"))
     if u["s0"] > -10:
