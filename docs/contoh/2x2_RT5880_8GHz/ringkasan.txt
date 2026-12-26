@@ -1,0 +1,20 @@
+Array 2x2, RT5880, 8 GHz
+
+S11 di f0                             -15.9 dB
+Resonansi                             8.0480 GHz, -32.8 dB
+Bandwidth                             192 MHz (7.949 sampai 8.141 GHz)
+Gain maksimum                         13.9 dBi (realized), bidang XZ 0°
+Lebar berkas bidang XZ                36°
+Lebar berkas bidang YZ                33°
+Lobe samping atau belakang            -10.4 dB dari puncak
+S11 di f0 dengan SMA                  -9.6 dB
+
+Patch (lebar x panjang)               14.81 x 11.84 mm
+Kedalaman inset                       3.13 mm
+Celah inset                           0.75 mm
+Lebar saluran 50 ohm                  2.42 mm
+Lebar saluran 100 ohm                 0.71 mm
+Lebar saluran 35 ohm                  3.95 mm
+Jarak patch                           28.1 mm mendatar, 27.4 mm tegak
+Papan                                 56.2 x 61.0 mm, tebal 0.787 mm
+

@@ -84,15 +84,6 @@ with TemporaryDirectory() as t:
     assert (Path(t) / "tes.dxf").read_text().count("POLYLINE") == 3 and (Path(t) / "tes_gerber.zip").stat().st_size > 500
 assert jadi > 380, (jadi, ditolak)
 
-# menu: jawaban -> pilihan
-for jawab, harap in (("2 4 8 2 2.4 -", "4x8"), ("2 - - - 2.4 -", "2x2"), ("- - - 2.4 -", "1x1"), ("- 3 - 2.4 -", "sirkular"),
-                     ("3 2 - 3 -", "vivaldi"), ("4 3 7 0.437", "helical"), ("2 3 2 2 1 2.44 1 60 - y", "2x2")):
-    antre = iter(jawab.split())
-    a.input = lambda _: next(antre).replace("-", "")
-    with contextlib.redirect_stdout(io.StringIO()):
-        jenis, f0, b, o = a.tanya()
-    assert jenis == harap and next(antre, None) is None, (jawab, jenis)
-assert o == {"pita": 60, "sma": True} and b["h"] == 1.6
 
 
 # pita WiFi 2,4 GHz: FR4 harus naik ke 3,2 mm, dan target mustahil harus ditolak

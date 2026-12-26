@@ -1,0 +1,22 @@
+Array 2x4, FR4, 2.4 GHz
+
+S11 di f0                             -20.9 dB
+Resonansi                             2.3894 GHz, -23.7 dB
+Bandwidth                             126 MHz (2.336 sampai 2.461 GHz)
+Gain maksimum                         9.4 dBi (realized), bidang XZ 0°
+Lebar berkas bidang XZ                17°
+Lebar berkas bidang YZ                48°
+Lobe samping atau belakang            -11.8 dB dari puncak
+
+Patch (lebar x panjang)               36.45 x 28.28 mm
+Kedalaman inset                       3.40 mm
+Celah inset                           1.52 mm
+Lebar saluran 50 ohm                  3.11 mm
+Lebar saluran 100 ohm                 0.73 mm
+Lebar saluran 70 ohm                  1.65 mm
+Lebar saluran 35 ohm                  5.30 mm
+Jarak patch                           93.7 mm mendatar, 69.1 mm tegak
+Papan                                 374.7 x 174.2 mm, tebal 1.6 mm
+
+CATATAN: patch dipersempit menjadi 95% supaya impedansinya cocok.
+CATATAN: bahan ini banyak rugi, jadi tambahan elemen banyak hilang di saluran catu. RT5880 atau RO3003 lebih cocok untuk array besar.

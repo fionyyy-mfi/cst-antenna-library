@@ -353,6 +353,9 @@ def dengan_sma(macro, P, pl):
         geo += kotak(n, *sorted((s * 2.2, s * 3.175)), yo, y + 4, -t - 1, -t) + L(f'Solid.Add "SMA:Badan", "SMA:{n}"')
     # tanpa ini sel mesh lebih besar daripada celah coax, sehingga pin dianggap korslet ke badan
     geo += L(*(f'Solid.SetMeshStepWidth "SMA:{n}", "0.35", "1", "0.35"' for n in ("Pin", "Isolator")))
+    # sel dekat model paling besar sekitar 2 mm; di frekuensi rendah mesh bawaan terlalu kasar untuk konektor sekecil ini
+    rapat = min(max(15, math.ceil(C / (1.2 * P["f0"]) / 2)), 120)
+    geo += L("With MeshSettings", '    .SetMeshType "Hex"', f'    .Set "StepsPerWaveNear", "{rapat}"', "End With")
     awal = '    s = ""\n'
     k = macro.index('    AddToHistory "port 1"')
     i = macro.rindex(awal, 0, k)

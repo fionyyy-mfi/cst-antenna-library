@@ -8,12 +8,18 @@ Kumpulan antena parametrik untuk CST Studio Suite, dibuat supaya mahasiswa Tekni
 
 ## Cara cepat: pilih antena, bahan, frekuensi
 
-Butuh Windows dan CST Studio Suite (diuji di versi 2025). Python tidak perlu dipasang, karena memakai bawaan CST.
+![Tampilan aplikasi](docs/aplikasi.png)
 
-1. Unduh repo ini (**Code > Download ZIP**), lalu ekstrak.
-2. Klik dua kali `BUAT_ANTENA.bat`. CST dicari otomatis di semua drive.
-3. Pilih antena, bahan (FR4, RT5880, RO4003C, RO4350B, RO3003, atau isi sendiri), dan frekuensi. Untuk array, pilih jumlah baris dan kolomnya. Tebal papan, lebar pita minimal, dan konektor SMA bisa diatur di pilihan tambahan.
-4. Tekan Enter. Ukuran dihitung, disimulasikan, dan disetel otomatis (maksimal 5 simulasi, patch sirkular 6), lalu CST dan laporannya terbuka.
+1. Unduh `BuatAntena.exe` dari halaman [Releases](https://github.com/fionyyy-mfi/cst-antenna-library/releases), lalu klik dua kali. Tidak perlu memasang apa pun.
+2. Pilih antena, bahan, dan frekuensi. Gambar antena, ukuran, dan perkiraan arah pancarannya langsung berubah.
+   Bagian **Cocok buat apa?** mencocokkan antena dengan sekitar 30 layanan radio (WiFi, LoRa, GPS, seluler, satelit, radar) dan memperkirakan jangkauannya.
+3. Di akhir, pilih **Simulasikan di CST** atau **simpan desainnya saja**.
+
+Melihat dan menyimpan desain tidak butuh CST atau internet. Untuk simulasi, perlu Windows dan CST Studio Suite 2021 ke atas (diuji di versi 2025). CST yang lebih lama belum punya pustaka Python-nya, tapi file `.bas` hasil **simpan desainnya saja** bisa dicoba dijalankan lewat menu Macros. Ukurannya disetel otomatis sampai 5 simulasi (patch sirkular 6), dan hasilnya disimpan di folder `antena_buatan` di samping aplikasinya.
+
+Perkiraan gain patch dan array berselisih paling besar 0,5 dB dari 8 simulasi CST di repo ini. Perkiraan jangkauan lebih kasar: hitungan link budget dengan kedua antena setinggi 2 m dan cadangan 10 dB, belum dibandingkan dengan pengukuran lapangan. Setelah simulasi, daftar kegunaannya dihitung ulang dari hasil CST.
+
+Windows bisa menampilkan peringatan "Windows protected your PC" karena aplikasinya tidak ditandatangani. Kalau ragu, pakai kode sumbernya: unduh repo ini, lalu klik dua kali `BUAT_ANTENA.bat` (butuh CST). Aplikasinya dirakit dengan `python tools/bikin_exe.py`.
 
 | Antena | Nama di perintah | Frekuensi | Dasar desain |
 |---|---|---|---|
@@ -27,7 +33,7 @@ Butuh Windows dan CST Studio Suite (diuji di versi 2025). Python tidak perlu dip
 
 "Sudah disimulasi" berlaku untuk ukuran asal macronya. Kombinasi bahan dan frekuensi lain baru terbukti setelah simulasi yang dijalankan alat ini.
 
-Tanpa menu: `BUAT_ANTENA.bat 2x2 FR4 2.4`, `BUAT_ANTENA.bat 1x1 FR4 2.44 pita=83.5 sma`, atau `BUAT_ANTENA.bat yagi 0.921`.
+Lewat perintah: `BUAT_ANTENA.bat 2x2 FR4 2.4`, `BUAT_ANTENA.bat 1x1 FR4 2.44 pita=83.5 sma`, atau `BUAT_ANTENA.bat yagi 0.921`.
 
 Hasilnya di `antena_buatan/`:
 
@@ -201,6 +207,8 @@ python tools/patch_cp_calc.py 1.57542 2.2 1.575 0.0009        # patch RHCP: f, e
 python tools/cst_to_s1p.py "Project/Result/Storage.sdb" hasil  # S11 dari project CST ke Touchstone
 python tools/wire_nec.py                                       # cek dipole dan Yagi
 python tools/test_tools.py
+python tools/test_aplikasi.py
+python tools/test_kegunaan.py
 ```
 
 Pakai Python 3.11 atau lebih baru supaya PyNEC bisa dipasang tanpa compile.

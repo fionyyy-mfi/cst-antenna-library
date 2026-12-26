@@ -10,12 +10,18 @@ A collection of parametric antennas for CST Studio Suite, made so that Telecommu
 
 ## Quick start: choose antenna, material, frequency
 
-Requires Windows and CST Studio Suite (tested with version 2025). Python does not need to be installed; the one bundled with CST is used.
+![The app window](docs/aplikasi.png)
 
-1. Download this repo (**Code > Download ZIP**) and extract it.
-2. Double-click `BUAT_ANTENA.bat` (the menu is in Indonesian). CST is located automatically on all drives.
-3. Choose the antenna, the material (FR4, RT5880, RO4003C, RO4350B, RO3003, or your own values), and the frequency. For arrays, choose the number of rows and columns. Board thickness, minimum bandwidth, and the SMA connector are available as extra settings.
-4. Press Enter. The dimensions are calculated, simulated, and tuned automatically (at most 5 simulations, 6 for the circularly polarized patch), then CST and the report open.
+1. Download `BuatAntena.exe` from [Releases](https://github.com/fionyyy-mfi/cst-antenna-library/releases) and double-click it. Nothing needs to be installed. The app is in Indonesian.
+2. Choose the antenna, material, and frequency. The antenna drawing, dimensions, and estimated radiation direction update as you go.
+   The **Cocok buat apa?** (what is it good for?) section matches the antenna against about 30 radio services (WiFi, LoRa, GPS, cellular, satellite, radar) and estimates the range.
+3. At the end, choose **Simulasikan di CST** (simulate in CST) or **simpan desainnya saja** (only save the design).
+
+Viewing and saving designs needs neither CST nor internet. Simulating needs Windows and CST Studio Suite 2021 or later (tested with version 2025). Older versions lack the Python library, but you can try running the saved `.bas` file from the Macros menu. The dimensions are tuned automatically in up to 5 simulations (6 for the circularly polarized patch), and the results go to an `antena_buatan` folder next to the app.
+
+The gain estimate for patches and arrays is within 0.5 dB of the 8 CST simulations in this repo. The range estimate is rougher: a link budget with both antennas 2 m high and a 10 dB margin, not yet compared with field measurements. After a simulation, the list is recalculated from the CST results.
+
+Windows may show a "Windows protected your PC" warning because the app is not signed. If you prefer, run it from source: download this repo and double-click `BUAT_ANTENA.bat` (needs CST). The app is built with `python tools/bikin_exe.py`.
 
 | Antenna | Command name | Frequency | Design basis |
 |---|---|---|---|
@@ -29,7 +35,7 @@ Requires Windows and CST Studio Suite (tested with version 2025). Python does no
 
 "Simulated" refers to the original dimensions of each macro. Other material and frequency combinations are only verified by the simulation this tool runs.
 
-Without the menu: `BUAT_ANTENA.bat 2x2 FR4 2.4`, `BUAT_ANTENA.bat 1x1 FR4 2.44 pita=83.5 sma` (`pita` = bandwidth in MHz), or `BUAT_ANTENA.bat yagi 0.921`.
+From the command line: `BUAT_ANTENA.bat 2x2 FR4 2.4`, `BUAT_ANTENA.bat 1x1 FR4 2.44 pita=83.5 sma` (`pita` = bandwidth in MHz), or `BUAT_ANTENA.bat yagi 0.921`.
 
 The results are in `antena_buatan/`:
 
@@ -203,6 +209,8 @@ python tools/patch_cp_calc.py 1.57542 2.2 1.575 0.0009        # RHCP patch: f, e
 python tools/cst_to_s1p.py "Project/Result/Storage.sdb" hasil  # S11 from a CST project to Touchstone
 python tools/wire_nec.py                                       # check the dipole and Yagi
 python tools/test_tools.py
+python tools/test_aplikasi.py
+python tools/test_kegunaan.py
 ```
 
 Use Python 3.11 or newer so that PyNEC can be installed without compiling.
