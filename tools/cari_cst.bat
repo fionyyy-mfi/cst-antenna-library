@@ -13,8 +13,8 @@ if exist "%CST_DIR%\AMD64" set "CST_DIR=%CST_DIR%\AMD64"
 if exist "%CST_DIR%\python_cst_libraries\cst\__init__.py" goto python
 echo.
 echo Folder itu tidak punya python_cst_libraries, jadi simulasi otomatis tidak bisa jalan.
-echo Pustaka itu baru ada di CST 2021 ke atas. CST yang lebih lama tetap bisa memakai desainnya:
-echo buka BuatAntena.exe, simpan desainnya, lalu jalankan file .bas di CST lewat Macros.
+echo Pustaka itu baru ada di CST 2021 ke atas. Untuk CST yang lebih lama,
+echo buka BuatAntena.exe dan pilih Versi CST: 2020 ke bawah.
 exit /b 1
 :python
 set "CST_PY=python"

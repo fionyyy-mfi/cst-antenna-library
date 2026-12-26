@@ -86,10 +86,10 @@ assert jadi > 380, (jadi, ditolak)
 
 # array dengan port terpisah: satu keping tembaga dan satu port per kolom, tidak saling menyentuh
 with TemporaryDirectory() as t:
-    for jenis in a.PATCH[1:]:
+    for jenis in a.TERPISAH:
         for nama in BAHAN:
             for f0 in (0.915, 2.442, 5.8):
-                d, n, m = a.rancang(jenis, f0, bahan(nama, f0), terpisah=True), int(jenis[-1]), int(jenis[0])
+                d, n, m = a.rancang(jenis, f0, bahan(nama, f0), terpisah=True), *map(int, jenis.split("x")[::-1])
                 assert not d["stop"], (jenis, nama, f0, d["stop"])
                 P = nilai(d["param"])
                 pl, (judul, teks) = d["planar"]({}), isi(d["macro"], t)
@@ -172,6 +172,23 @@ for geser, tepi in ((0.97, 220), (1.02, 300), (1.004, 260)):
     with contextlib.redirect_stdout(io.StringIO()) as log:
         p, u, _ = a.setel(lambda p, _: resonator(2.4, 2.4 * geser * (kl0 / p["kL"]) ** 0.9, tepi * math.cos(math.pi * p["ry"]) ** 2), d, 7, teliti=True)
     assert abs(u["fmin"] / 2.4 - 1) <= a.TELITI and u["s0"] <= -20, (geser, tepi, log.getvalue())
+
+# geser frekuensi: perintahnya bisa dibaca ulang, dan kL-nya dibawa dari hasil lama
+with TemporaryDirectory() as t:
+    a.KELUARAN = Path(t)
+    for args in ("2x2 FR4 2.4 1.6", "2x4 RO4003C 2.4 1.524 terpisah", "1x1 Lain 2.4 1.6 er=4.4 tand=0.02 pita=40", "sirkular RT5880 1.575 1.575 lhcp",
+                 "helical 0.437 n=7", "horn 11.7 gain=15"):
+        jenis, f0, b, o, _ = a.dari_permintaan(args.split())
+        assert sorted(a.perintah(jenis, f0, b, o)) == sorted(args.split()), args
+    lama = Path(t) / "2x4_terpisah_RO4003C_2p4GHz_2"
+    lama.mkdir()
+    d = a.dari_permintaan("2x4 RO4003C 2.4 1.524 terpisah".split())[-1]
+    (lama / f"{lama.name}.bas").write_text(a.terapkan(d, {"kL": 0.97, "ry": 0.25})[0], encoding="utf-8")
+    (lama / "ringkasan.txt").write_text("x\n\nResonansi                             2.3760 GHz, -20.0 dB\n", encoding="utf-8")
+    assert a.baca_perintah(lama)["args"] == ["2x4", "RO4003C", "2.4", "1.524", "terpisah"]
+    baru = a.dari_permintaan("2x4 RO4003C 2.437 1.524 terpisah".split())[-1]
+    p = a.titik_awal(baru, lama.name)
+    assert abs(p["kL"] - 0.97 * 2.376 / 2.4) < 1e-9 and p["ry"] == 0.25
 
 d = antena.helical(0.437, 5)
 for z in (25, 90):

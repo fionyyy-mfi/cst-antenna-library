@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 with TemporaryDirectory() as t:
     os.environ["ANTENA_KELUARAN"] = t
     import aplikasi as a
-    a.CST[0] = None
+    a.CST[0] = a.CST_LAMA[0] = None
     server = a.ThreadingHTTPServer(("127.0.0.1", 0), a.Layanan)
     port = server.server_port
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -48,7 +48,7 @@ with TemporaryDirectory() as t:
     lama.mkdir(parents=True)
     (lama / "CST DESIGN ENVIRONMENT_AMD64.exe").write_text("")
     kode, isi = minta("/api/cst", {"folder": f'"{lama.parent}"'})
-    assert kode == 400 and "2021" in isi, isi
+    assert kode == 400 and "2020" in isi, isi
     assert minta("/")[0] == 200 and minta("/laporan/contoh/2x2_RT5880_8GHz")[0] == 200 and minta("/laporan/..%2f..")[0] == 404
 
     # versi lain yang masih berjalan di port yang sama tidak boleh dibuka sebagai program ini
@@ -72,7 +72,7 @@ with TemporaryDirectory() as t:
     palsu = Path(t) / "cst"
     (palsu / "python_cst_libraries" / "cst").mkdir(parents=True)
     a.CST[0], asli = str(palsu), a.subprocess.Popen
-    skrip = ("import subprocess,sys,pathlib,os;f=pathlib.Path(os.environ['ANTENA_KELUARAN'])/'uji';f.mkdir();(f/'laporan.html').write_text('x');"
+    skrip = ("import subprocess,sys,pathlib,os;f=pathlib.Path(os.environ['ANTENA_KELUARAN'])/'uji';f.mkdir();(f/'laporan.html').write_text('x');(f/'ringkasan.txt').write_text('Uji, 2.4 GHz');"
              "subprocess.Popen([sys.executable,'-c','import time;time.sleep(12)']);print('Folder: uji');print('Dipakai: run2')")
     a.subprocess.Popen = lambda _perintah, **k: asli([sys.executable, "-c", skrip], **k)
     assert minta("/api/simulasi", {"args": ["2x2", "FR4", "2.4"]})[0] == 200

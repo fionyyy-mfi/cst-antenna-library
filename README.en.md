@@ -17,7 +17,7 @@ A collection of parametric antennas for CST Studio Suite, made so that Telecommu
    The **Cocok buat apa?** (what is it good for?) section matches the antenna against about 30 radio services (WiFi, LoRa, GPS, cellular, satellite, radar) and estimates the range.
 3. At the end, choose **Simulasikan di CST** (simulate in CST) or **simpan desainnya saja** (only save the design).
 
-Viewing and saving designs needs neither CST nor internet. Simulating needs Windows and CST Studio Suite 2021 or later (tested with version 2025). Older versions lack the Python library, but you can try running the saved `.bas` file from the Macros menu. The dimensions are tuned automatically in up to 5 simulations (6 for the circularly polarized patch), and the results go to an `antena_buatan` folder next to the app.
+Viewing and saving designs needs neither CST nor internet. Simulating needs Windows and CST Studio Suite 2021 or later (tested with version 2025). For older versions, choose **Versi CST: 2020 ke bawah** (2020 or earlier) in `BuatAntena.exe`. This route uses COM and has not been tested on CST 2020 or earlier. If it fails, save the design and run the `.bas` file from the Macros menu. The dimensions are tuned automatically in up to 5 simulations (6 for the circularly polarized patch), and the results go to an `antena_buatan` folder next to the app.
 
 The gain estimate for patches and arrays is within 0.5 dB of the 8 CST simulations in this repo. The range estimate is rougher: a link budget with both antennas 2 m high and a 10 dB margin, not yet compared with field measurements. After a simulation, the list is recalculated from the CST results.
 
@@ -26,8 +26,8 @@ Windows may show a "Windows protected your PC" warning because the app is not si
 | Antenna | Command name | Frequency | Design basis |
 |---|---|---|---|
 | Patch | `1x1` | 0.3 to 15 GHz | simulated in CST |
-| Patch array, 1, 2, or 4 rows x 2, 4, or 8 columns | for example `2x4` | 0.3 to 15 GHz | 1x2, 2x2, 1x4, 2x4 simulated in CST, other sizes not yet |
-| Arrays with separate ports: 2, 4, or 8 ports x 1, 2, or 4 patches per port | `2x4 FR4 2.442 terpisah` (4 ports, 2 patches each) | 0.3 to 15 GHz | 1 patch per port simulated in CST (1x2, FR4), the rest only checked with a simple FDTD simulation on FR4 |
+| Patch array, rows and columns can be 1, 2, 4, 6, 8, or 10 | for example `2x4` | 0.3 to 15 GHz | 1x2, 2x2, 1x4, 2x4 simulated in CST, other sizes not yet |
+| Arrays with separate ports: 2, 4, 6, 8, or 10 ports x 1, 2, or 4 patches per port | `2x4 FR4 2.442 terpisah` (4 ports, 2 patches each) | 0.3 to 15 GHz | 1 patch per port simulated in CST (1x2, FR4), the rest only checked with a simple FDTD simulation on FR4 |
 | Circularly polarized patch, RHCP or LHCP | `sirkular` | 0.3 to 15 GHz | macros 06 and 09, simulated in CST |
 | Vivaldi, ultra-wideband | `vivaldi` | 0.3 to 15 GHz | scaled from macro 05, simulated in CST |
 | Printed disc monopole, ultra-wideband | `cakram` | 0.3 to 15 GHz | formulas, not yet simulated in CST |
@@ -50,6 +50,7 @@ The results are in `antena_buatan/`:
 - Material properties are typical values. Check them against the datasheet of the board you buy, especially FR4, which varies between manufacturers.
 - **Array feed:** choose **nyatu** (joined) for an array that works with a single cable, or **terpisah** (separate) to steer the beam. With separate ports, the columns are 0.5 wavelength apart and each has its own port, with 1, 2, or 4 patches in series. The report shows the broadside pattern and the patterns with +90° and -90° phase steps per port (about 30° to each side). The phase shifters and the combiner, such as a Wilkinson, are not included.
 - **Setel lagi sampai pas (retune to the exact frequency):** if the resonance is slightly off, a button on the results page (or the word `teliti` in the command) retunes it to within 0.05% of the requested frequency. A fabricated antenna can still be off by 1 to 2% because of board material tolerance.
+- **Geser frekuensi (shift the frequency):** on the results page, enter a new frequency to rebuild the same antenna there. The dimensions are scaled from the tuned result, with the same material and board thickness. Earlier results can be reopened from **Hasil sebelumnya**.
 - An edge-launch SMA connector can be included in an extra simulation (the `sma` option). The model is generic, so check it against the connector you buy.
 - For the Vivaldi and the disc monopole, the frequency you enter is the lower band edge.
 

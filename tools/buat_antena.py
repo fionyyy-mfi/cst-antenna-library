@@ -4,6 +4,7 @@
   BUAT_ANTENA.bat 1x1 FR4 2.44 pita=83.5 sma  pita minimal (MHz), konektor SMA
   BUAT_ANTENA.bat 1x4 FR4 2.44 terpisah       tiap kolom punya port sendiri, untuk berkas yang bisa dibelokkan. 2x4 = 4 port, 2 patch per port
   BUAT_ANTENA.bat 1x1 FR4 2.4 teliti          setel sampai resonansinya pas di f0 (meleset paling banyak 0,05%)
+  BUAT_ANTENA.bat 2x2 FR4 2.45 1.6 awal=2x2_FR4_2p4GHz   geser frekuensi, mulai dari hasil yang sudah ada
   BUAT_ANTENA.bat sirkular RT5880 1.575 lhcp  polarisasi sirkular, bawaannya RHCP
   BUAT_ANTENA.bat yagi 0.921                  dipole, yagi, helical (n=5), dan horn (gain=18) tanpa bahan
   BUAT_ANTENA.bat 1x1 Lain 2.4 1.6 er=4.4 tand=0.02   bahan sendiri
@@ -11,6 +12,7 @@ Project CST, S11, pola radiasi, laporan, dan file cetak disimpan di antena_buata
 """
 import cmath
 import csv
+import json
 import math
 import os
 import re
@@ -26,8 +28,9 @@ from laporan import analisis, file_cetak, tulis
 from run_cst import ar_db, korslet, model, simulasi, vba_pola, vba_pola_port
 
 KELUARAN = Path(os.environ.get("ANTENA_KELUARAN") or Path(__file__).resolve().parent.parent / "antena_buatan")
-BARIS, KOLOM = (1, 2, 4), (2, 4, 8)
-PATCH = ("1x1", *(f"{b}x{k}" for b in BARIS for k in KOLOM))
+UKURAN = (1, 2, 4, 6, 8, 10)                    # pilihan baris dan kolom
+PATCH = tuple(f"{b}x{k}" for b in UKURAN for k in UKURAN)
+TERPISAH = tuple(f"{b}x{k}" for b in UKURAN[:3] for k in UKURAN[1:])     # patch per port x jumlah port
 TELITI = 0.0005          # selisih resonansi terhadap f0 yang dianggap pas
 LOGAM = ("dipole", "yagi", "helical", "horn")   # tanpa papan
 JENIS = (*PATCH, "sirkular", "cakram", "vivaldi", *LOGAM)
@@ -215,12 +218,12 @@ def dari_argumen(a):
     kata = {x.lower() for x in a if x.lower() in ("sma", "lhcp", "rhcp", "sekali", "terpisah", "teliti")}
     lama = opsi.pop("awal", None)
     pos = [x for x in a if "=" not in x and x.lower() not in kata]
-    salah = f"{__doc__}\nJenis: {', '.join(JENIS)}\nBahan: {', '.join(BAHAN)}"
+    salah = f"{__doc__}\nJenis: array baris x kolom ({', '.join(map(str, UKURAN))}), {', '.join(JENIS[len(PATCH):])}\nBahan: {', '.join(BAHAN)}"
     if set(opsi) - {"pita", "n", "gain", "er", "tand"} or not pos or pos[0].lower() not in JENIS:
         sys.exit(salah)
     jenis, b = pos[0].lower(), None
-    if "terpisah" in kata and jenis not in PATCH[1:]:
-        sys.exit("Port terpisah hanya untuk array.")
+    if "terpisah" in kata and jenis not in TERPISAH:
+        sys.exit("Port terpisah: 1, 2, atau 4 patch per port, dan 2, 4, 6, 8, atau 10 port.")
     try:
         desimal = lambda x: float(x.replace(",", "."))
         o = {k: (int if k == "n" else desimal)(v) for k, v in opsi.items()}
@@ -258,16 +261,39 @@ def dari_permintaan(a):
     return jenis, f0, b, o, rancang(jenis, f0, b, **{k: v for k, v in o.items() if k in ("lhcp", "n", "gain", "terpisah")})
 
 
+def perintah(jenis, f0, b, o):
+    """Perintah lengkap untuk mengulang desain ini, dengan tebal papan yang sama."""
+    a = [jenis, *([b["nama"]] if b else []), f"{f0:g}", *([f"{b['h']:g}"] if b else [])]
+    if b and b["nama"] == "Lain":
+        a += [f"er={b['er']:g}", f"tand={b['tand']:g}"]
+    a += [f"{k}={o[k]:g}" for k in ("n", "gain", "pita") if o.get(k)]
+    return a + [k for k in ("lhcp", "terpisah") if o.get(k)]
+
+
+def baca_perintah(folder):
+    """-> {"args": perintah atau [], "pakai": nama simulasi yang dipakai atau None}. Hasil lama dibaca dari nama folder dan macronya."""
+    f = folder / "perintah.json"
+    if f.exists():
+        return json.loads(f.read_text(encoding="utf-8"))
+    m = re.fullmatch(r"(\d+x\d+)(_terpisah)?_(\w+?)_(\d+(?:p\d+)?)GHz(?:_\d+)?", folder.name)
+    bas = folder / f"{folder.name}.bas"
+    h = re.search(r'MakeSureParameterExists ""h"", ""([\d.]+)""', bas.read_text(encoding="utf-8")) if bas.exists() else None
+    if not (m and h and m[3] in BAHAN):
+        return {"args": [], "pakai": None}
+    return {"args": [m[1], m[3], m[4].replace("p", "."), h[1], *(["terpisah"] if m[2] else [])], "pakai": None}
+
+
 def titik_awal(d, nama):
-    """Parameter terakhir dari folder hasil sebelumnya, dengan resonansinya sudah digeser ke f0."""
+    """Parameter terakhir dari folder hasil sebelumnya. Karena semua ukuran ikut f0, kL yang sama juga berlaku untuk f0 baru;
+    yang dikoreksi hanya sisa meleset hasil itu terhadap f0-nya sendiri."""
     folder = KELUARAN / nama
     if not re.fullmatch(r"[\w-]+", nama) or not (folder / f"{nama}.bas").exists():
         sys.exit("Hasil sebelumnya tidak ketemu.")
     ada = dict(re.findall(r'MakeSureParameterExists ""(\w+)"", ""([^"]+)""', (folder / f"{nama}.bas").read_text(encoding="utf-8")))
     p = {k: float(ada[k]) for k in (d["frek"], d["cocok"] and d["cocok"][0]) if k and k in ada}
     m = re.search(r"^Resonansi\s+([\d.]+) GHz", (folder / "ringkasan.txt").read_text(encoding="utf-8"), re.M)
-    if m and d["frek"] in p:
-        p[d["frek"]] *= float(m[1]) / d["f0"]
+    if m and d["frek"] in p and not d.get("sirkular"):      # yang sirkular disetel dari axial ratio, bukan dari S11
+        p[d["frek"]] *= float(m[1]) / float(ada["f0"])
     return p
 
 
@@ -324,17 +350,22 @@ def main():
     berkas = folder / f"{folder.name}.bas"
     berkas.write_text(d["macro"], encoding="utf-8")
 
-    from cst.interface import DesignEnvironment
-    import cst.results
+    if os.environ.get("ANTENA_CST_LAMA"):
+        import cst_lama as pembaca
+        from cst_lama import DesignEnvironment
+    else:
+        import cst.results as pembaca
+        from cst.interface import DesignEnvironment
     print("\nMembuka CST dan menjalankan solver. Jangan tutup CST.", flush=True)
     de = DesignEnvironment.connect_to_any_or_new()
     catatan, s_sma = list(d["awas"]), None
     with de.quiet_mode_enabled():
         def sim(q, r):
-            h = simulasi(de, cst.results, berkas, f"{folder.name}_{r}", q, buka=True, arah=d["arah"])
+            h = simulasi(de, pembaca, berkas, f"{folder.name}_{r}", q, buka=True, arah=d["arah"])
             return port_terburuk(h) if port else h
         p, u, h = setel(sim, d, maks, o["pita"], awal, o["teliti"])
         print(f"Dipakai: {u['run']}", flush=True)
+        (folder / "perintah.json").write_text(json.dumps({"args": perintah(jenis, f0, b, o), "pakai": u["run"]}), encoding="utf-8")
         belok = []
         if port:
             pola, info = {}, None
@@ -370,7 +401,7 @@ def main():
             sma = folder / f"{folder.name}_sma.bas"
             sma.write_text(antena.dengan_sma(akhir, P, pl), encoding="utf-8")
             try:
-                hs = simulasi(de, cst.results, sma, sma.stem, buka=True, arah=d["arah"])
+                hs = simulasi(de, pembaca, sma, sma.stem, buka=True, arah=d["arah"])
                 hs["prj"].close()
                 if korslet(folder / f"{sma.stem}.cst"):
                     raise RuntimeError("mesh di sekitar konektor terlalu kasar, pin dan badan SMA dianggap korslet")

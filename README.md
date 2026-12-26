@@ -15,7 +15,7 @@ Kumpulan antena parametrik untuk CST Studio Suite, dibuat supaya mahasiswa Tekni
    Bagian **Cocok buat apa?** mencocokkan antena dengan sekitar 30 layanan radio (WiFi, LoRa, GPS, seluler, satelit, radar) dan memperkirakan jangkauannya.
 3. Di akhir, pilih **Simulasikan di CST** atau **simpan desainnya saja**.
 
-Melihat dan menyimpan desain tidak butuh CST atau internet. Untuk simulasi, perlu Windows dan CST Studio Suite 2021 ke atas (diuji di versi 2025). CST yang lebih lama belum punya pustaka Python-nya, tapi file `.bas` hasil **simpan desainnya saja** bisa dicoba dijalankan lewat menu Macros. Ukurannya disetel otomatis sampai 5 simulasi (patch sirkular 6), dan hasilnya disimpan di folder `antena_buatan` di samping aplikasinya.
+Melihat dan menyimpan desain tidak butuh CST atau internet. Untuk simulasi, perlu Windows dan CST Studio Suite 2021 ke atas (diuji di versi 2025). Untuk CST yang lebih lama, pilih **Versi CST: 2020 ke bawah** di `BuatAntena.exe`. Cara ini lewat COM dan belum diuji di CST 2020 ke bawah. Kalau gagal, simpan desainnya lalu jalankan file `.bas`-nya lewat menu Macros. Ukurannya disetel otomatis sampai 5 simulasi (patch sirkular 6), dan hasilnya disimpan di folder `antena_buatan` di samping aplikasinya.
 
 Perkiraan gain patch dan array berselisih paling besar 0,5 dB dari 8 simulasi CST di repo ini. Perkiraan jangkauan lebih kasar: hitungan link budget dengan kedua antena setinggi 2 m dan cadangan 10 dB, belum dibandingkan dengan pengukuran lapangan. Setelah simulasi, daftar kegunaannya dihitung ulang dari hasil CST.
 
@@ -24,8 +24,8 @@ Windows bisa menampilkan peringatan "Windows protected your PC" karena aplikasin
 | Antena | Nama di perintah | Frekuensi | Dasar desain |
 |---|---|---|---|
 | Patch | `1x1` | 0,3 sampai 15 GHz | sudah disimulasi di CST |
-| Array patch, 1, 2, atau 4 baris x 2, 4, atau 8 kolom | misalnya `2x4` | 0,3 sampai 15 GHz | 1x2, 2x2, 1x4, 2x4 sudah disimulasi di CST, ukuran lain belum |
-| Array dengan port terpisah: 2, 4, atau 8 port x 1, 2, atau 4 patch per port | `2x4 FR4 2.442 terpisah` (4 port, 2 patch per port) | 0,3 sampai 15 GHz | 1 patch per port sudah disimulasi di CST (1x2, FR4), sisanya baru dicek dengan simulasi FDTD sederhana di FR4 |
+| Array patch, baris dan kolom bisa 1, 2, 4, 6, 8, atau 10 | misalnya `2x4` | 0,3 sampai 15 GHz | 1x2, 2x2, 1x4, 2x4 sudah disimulasi di CST, ukuran lain belum |
+| Array dengan port terpisah: 2, 4, 6, 8, atau 10 port x 1, 2, atau 4 patch per port | `2x4 FR4 2.442 terpisah` (4 port, 2 patch per port) | 0,3 sampai 15 GHz | 1 patch per port sudah disimulasi di CST (1x2, FR4), sisanya baru dicek dengan simulasi FDTD sederhana di FR4 |
 | Patch sirkular RHCP atau LHCP | `sirkular` | 0,3 sampai 15 GHz | macro 06 dan 09, sudah disimulasi di CST |
 | Vivaldi, pita sangat lebar | `vivaldi` | 0,3 sampai 15 GHz | skala macro 05, sudah disimulasi di CST |
 | Monopole cakram, pita sangat lebar | `cakram` | 0,3 sampai 15 GHz | rumus, belum disimulasi di CST |
@@ -48,6 +48,7 @@ Hasilnya di `antena_buatan/`:
 - Sifat bahan memakai nilai umum. Cocokkan dengan datasheet papan yang dibeli, terutama FR4 yang bervariasi antar pabrik.
 - **Saluran catu array:** pilih **nyatu** untuk array yang langsung dipakai dengan satu kabel, atau **terpisah** kalau berkasnya mau dibelokkan. Di pilihan terpisah, tiap kolom berjarak 0,5 lambda dan punya port sendiri, berisi 1, 2, atau 4 patch berderet. Laporannya menampilkan pola lurus dan pola saat beda fasenya +90° dan -90° per port (sekitar 30° ke tiap sisi). Phase shifter dan penggabungnya, misalnya Wilkinson, belum termasuk.
 - **Setel lagi sampai pas:** kalau resonansinya sedikit meleset, tombol di halaman hasil (atau kata `teliti` di perintah) menyetel ulang sampai selisihnya paling banyak 0,05% dari frekuensi yang diminta. Antena yang dicetak tetap bisa meleset 1 sampai 2% karena toleransi bahan papan.
+- **Geser frekuensi:** di halaman hasil, isi frekuensi baru untuk membuat ulang antena yang sama di frekuensi itu. Ukurannya diskalakan dari hasil yang sudah disetel, dengan bahan dan tebal papan yang sama. Hasil lama bisa dibuka lagi dari **Hasil sebelumnya**.
 - Konektor SMA ujung papan bisa ikut disimulasikan (pilihan `sma`). Modelnya umum, jadi cocokkan dengan konektor yang dibeli.
 - Untuk Vivaldi dan monopole cakram, frekuensi yang diisi adalah batas bawah pitanya.
 

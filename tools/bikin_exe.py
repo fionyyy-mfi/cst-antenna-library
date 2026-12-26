@@ -10,8 +10,8 @@ import PyInstaller.__main__
 ROOT = Path(__file__).resolve().parent.parent
 KERJA = Path(tempfile.gettempdir()) / "buat_antena"
 # modul alat ini ikut sebagai file biasa, karena juga dijalankan oleh Python milik CST
-MODUL = ("antena", "kegunaan", "buat_antena", "buat_array", "laporan", "run_cst", "patch_calc", "patch_cp_calc")
-DATA = [ROOT / "tools" / f"{m}.py" for m in MODUL] + [ROOT / "tools" / "aplikasi.html"]
+MODUL = ("antena", "kegunaan", "buat_antena", "buat_array", "laporan", "run_cst", "cst_lama", "patch_calc", "patch_cp_calc")
+DATA = [ROOT / "tools" / f"{m}.py" for m in MODUL] + [ROOT / "tools" / "aplikasi.html", ROOT / "tools" / "cst_lama.vbs"]
 
 PyInstaller.__main__.run([
     "--noconfirm", "--clean", "--onefile", "--windowed", "--name", "BuatAntena", "--icon", str(ROOT / "docs" / "ikon.ico"),

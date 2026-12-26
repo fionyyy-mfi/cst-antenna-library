@@ -8,6 +8,7 @@ import json
 import math
 import os
 import re
+import runpy
 import subprocess
 import sys
 import threading
@@ -41,17 +42,18 @@ os.environ["ANTENA_KELUARAN"] = str(KELUARAN)
 KELUARAN.mkdir(parents=True, exist_ok=True)
 
 from antena import BAHAN  # noqa: E402
-from buat_antena import BARIS, KOLOM, LOGAM, dari_permintaan  # noqa: E402
+from buat_antena import LOGAM, UKURAN, baca_perintah, dari_permintaan  # noqa: E402
 from buat_array import nilai  # noqa: E402
+from cst_lama import progid  # noqa: E402
 from kegunaan import dari_hasil, kegunaan, sifat  # noqa: E402
 from laporan import file_cetak  # noqa: E402
 
 PORT = 8765
-VERSI = "1.3"
+VERSI = "1.7"
 # sidik isi program, supaya versi lama yang masih berjalan tidak dikira program yang sama
-SIDIK = hashlib.sha256(b"".join(f.read_bytes() for f in sorted((DASAR / "tools").glob("*.*")) if f.suffix in (".py", ".html"))).hexdigest()[:12]
+SIDIK = hashlib.sha256(b"".join(f.read_bytes() for f in sorted((DASAR / "tools").glob("*.*")) if f.suffix in (".py", ".html", ".vbs"))).hexdigest()[:12]
 CONTOH = DASAR / "docs" / "contoh"
-KERJA = {"proses": None, "args": [], "setel": False, "sifat": None, "baris": [], "judul": None, "f0": None, "folder": None, "pakai": None, "mulai": 0, "selesai": 0, "gagal": False}
+KERJA = {"proses": None, "baris": [], "judul": None, "f0": None, "folder": None, "pakai": None, "mulai": 0, "selesai": 0, "gagal": False}
 KUNCI = threading.Lock()
 TERAKHIR = [time.time()]
 
@@ -73,21 +75,26 @@ def cari_cst():
 
 
 CST = [cari_cst()]
+CST_LAMA = [progid()]                          # CST yang bisa dikendalikan lewat COM, untuk versi 2020 ke bawah
 
 
-def jalankan(args, d, s):
-    KERJA["args"] = [a for a in args if a not in ("teliti", "sekali", "sma") and not a.startswith("awal=")]
-    KERJA["setel"] = bool(d["frek"] and not d.get("pita") and not d.get("sirkular"))
-    bat = Path(CST[0]) / "python" / "python.bat"
-    env = {**{k: v for k, v in os.environ.items() if not k.startswith(("_PYI", "PYTHON"))},
-           "PYTHONPATH": str(Path(CST[0]) / "python_cst_libraries"), "PYTHONIOENCODING": "utf-8", "ANTENA_APLIKASI": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+def jalankan(args, d, lama=False):
+    skrip = str(DASAR / "tools" / "buat_antena.py")
+    env = {**{k: v for k, v in os.environ.items() if not k.startswith(("_PYI", "PYTHON", "ANTENA_CST_LAMA"))}, "PYTHONIOENCODING": "utf-8", "ANTENA_APLIKASI": "1", "PYTHONDONTWRITEBYTECODE": "1"}
     if WINDOWS and EXE:                         # supaya Python CST tidak memakai DLL milik exe ini
         import ctypes
         ctypes.windll.kernel32.SetDllDirectoryW(None)
-    p = subprocess.Popen([str(bat) if bat.exists() else "python", "-u", str(DASAR / "tools" / "buat_antena.py"), *args],
+    if lama:                                    # CST lama tidak punya Python, jadi memakai Python program ini sendiri
+        env["ANTENA_CST_LAMA"] = "1"
+        perintah = [sys.executable, "--kerja"] if EXE else [sys.executable, "-u", skrip]
+    else:
+        env["PYTHONPATH"] = str(Path(CST[0]) / "python_cst_libraries")
+        bat = Path(CST[0]) / "python" / "python.bat"
+        perintah = [str(bat) if bat.exists() else "python", "-u", skrip]
+    p = subprocess.Popen([*perintah, *args],
                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    KERJA.update(proses=p, sifat=s, baris=[], judul=d["judul"], f0=d["f0"], folder=None, pakai=None, mulai=time.time(), selesai=0, gagal=False)
+    KERJA.update(proses=p, baris=[], judul=d["judul"], f0=d["f0"], folder=None, pakai=None, mulai=time.time(), selesai=0, gagal=False)
 
     def baca():
         for b in p.stdout:
@@ -128,7 +135,7 @@ def perkiraan_pola(jenis, P, o, belok=0):
         satu = berkas(85, 0.02)
 
         def f(a):
-            u = math.pi * (0.5 if o.get("terpisah") else 0.75) * math.sin(a) + math.radians(belok) / 2
+            u = math.pi * P.get("dx", 0) * P["f0"] / 299.792458 * math.sin(a) + math.radians(belok) / 2
             af = 1 if abs(math.sin(u)) < 1e-9 else math.sin(n * u) / (n * math.sin(u))
             return satu(a) * af * af
     g = [(a, f(math.radians(a))) for a in range(0, 360, 2)]
@@ -211,17 +218,29 @@ def riwayat():
     return sorted(daftar, key=lambda x: (x["contoh"], -x["waktu"]))
 
 
+def rincian(folder):
+    """Semua yang ditampilkan di halaman hasil untuk satu folder yang sudah selesai."""
+    hasil, p = baca_hasil(folder), baca_perintah(folder)
+    r = {"folder": folder.name, "judul": (folder / "ringkasan.txt").read_text(encoding="utf-8").splitlines()[0].rsplit(",", 1)[0], "f0": None,
+         "kurva": kurva(folder), "pakai": p["pakai"], "hasil": hasil, "args": p["args"], "meleset": None, "guna": None}
+    try:
+        jenis, f0, b, o, d = dari_permintaan(p["args"])
+    except SystemExit:                          # hasil dari versi lama yang perintahnya tidak tercatat
+        m = re.search(r"([\d.]+) GHz$", (folder / "ringkasan.txt").read_text(encoding="utf-8").splitlines()[0])
+        return {**r, "args": [], "f0": float(m[1]) if m else None}
+    m = re.match(r"([\d.]+) GHz", dict(hasil).get("Resonansi", ""))
+    if m and d["frek"] and not d.get("pita") and not d.get("sirkular"):
+        r["meleset"] = round(100 * (float(m[1]) / f0 - 1), 3)
+    return {**r, "f0": f0, "guna": kegunaan(dari_hasil(sifat(jenis, f0, b, o), dict(hasil)))}
+
+
 def status():
     p, f = KERJA["proses"], KERJA["folder"] and KELUARAN / KERJA["folder"]
     jalan = p is not None and not KERJA["selesai"]
-    hasil = baca_hasil(f) if f and not jalan else []
-    m = re.match(r"([\d.]+) GHz", dict(hasil).get("Resonansi", ""))
-    meleset = float(m[1]) / KERJA["f0"] - 1 if m and KERJA["setel"] and not KERJA["gagal"] else None
-    return {"ada": p is not None, "jalan": jalan, "gagal": KERJA["gagal"], "judul": KERJA["judul"], "f0": KERJA["f0"], "folder": KERJA["folder"],
-            "detik": int((KERJA["selesai"] or time.time()) - KERJA["mulai"]) if p else 0, "baris": KERJA["baris"][-60:],
-            "kurva": kurva(f) if f else [], "pakai": KERJA["pakai"], "hasil": hasil,
-            "meleset": meleset and round(100 * meleset, 3), "args": KERJA["args"],
-            "guna": kegunaan(dari_hasil(KERJA["sifat"], dict(hasil))) if hasil and not KERJA["gagal"] else None}
+    s = {"ada": p is not None, "jalan": jalan, "gagal": KERJA["gagal"], "judul": KERJA["judul"], "f0": KERJA["f0"], "folder": KERJA["folder"],
+         "detik": int((KERJA["selesai"] or time.time()) - KERJA["mulai"]) if p else 0, "baris": KERJA["baris"][-60:],
+         "kurva": kurva(f) if f else [], "pakai": KERJA["pakai"], "hasil": [], "args": [], "meleset": None, "guna": None}
+    return {**s, **rincian(f), "pakai": KERJA["pakai"]} if p and not jalan and not KERJA["gagal"] else s
 
 
 # ---------------------------------------------------------------- server
@@ -256,11 +275,14 @@ class Layanan(BaseHTTPRequestHandler):
         if jalur == "/":
             return self.kirim((DASAR / "tools" / "aplikasi.html").read_bytes(), "text/html; charset=utf-8")
         if jalur == "/api/awal":
-            return self.kirim({"aplikasi": "buat-antena", "versi": VERSI, "sidik": SIDIK, "bahan": BAHAN, "baris": BARIS, "kolom": KOLOM, "cst": CST[0], "keluaran": str(KELUARAN)})
+            return self.kirim({"aplikasi": "buat-antena", "versi": VERSI, "sidik": SIDIK, "bahan": BAHAN, "ukuran": UKURAN, "cst": CST[0], "cst_lama": bool(CST_LAMA[0]), "keluaran": str(KELUARAN)})
         if jalur == "/api/status":
             return self.kirim(status())
         if jalur == "/api/riwayat":
             return self.kirim(riwayat())
+        if m := re.fullmatch(r"/api/hasil/([\w-]+)", jalur):
+            if (KELUARAN / m[1] / "laporan.html").exists():
+                return self.kirim({"jalan": False, "gagal": False, "baris": [], "detik": 0, **rincian(KELUARAN / m[1])})
         if m := re.fullmatch(r"/laporan/(contoh/)?([\w-]+)", jalur):
             f = (CONTOH if m[1] else KELUARAN) / m[2] / "laporan.html"
             if f.exists():
@@ -293,20 +315,20 @@ class Layanan(BaseHTTPRequestHandler):
             with KUNCI:
                 if KERJA["proses"] and not KERJA["selesai"]:
                     raise ValueError("Masih ada simulasi yang berjalan.")
-                if not CST[0]:
+                lama = isi.get("lama") is True
+                if not (CST_LAMA if lama else CST)[0]:
                     raise ValueError("CST tidak ketemu di komputer ini.")
-                jenis, f0, b, o, d = dari_permintaan(args)
+                *_, d = dari_permintaan(args)
                 if d["stop"]:
                     raise ValueError(" ".join(d["stop"]))
-                jalankan(args, d, sifat(jenis, f0, b, o))
+                jalankan(args, d, lama)
             return {"ok": True}
         if jalur == "/api/cst":
             folder = str(isi.get("folder", "")).strip().strip('"')
             calon = next((x for x in (folder, os.path.join(folder, "AMD64")) if ada_cst(x)), None)
             if not calon:
                 if any(Path(x).is_dir() and any(Path(x).glob("CST*DESIGN*ENVIRONMENT*.exe")) for x in (folder, os.path.join(folder, "AMD64")) if folder):
-                    raise ValueError("CST di folder itu terlalu lama. Simulasi otomatis butuh CST 2021 ke atas. Simpan desainnya saja, "
-                                     "lalu jalankan file .bas-nya di CST.")
+                    raise ValueError("Itu CST versi lama. Pilih Versi CST: 2020 ke bawah.")
                 raise ValueError("Folder itu bukan folder CST. Contoh yang benar: D:\\CST\\AMD64")
             (KELUARAN / "folder_cst.txt").write_text(calon, encoding="utf-8")
             CST[0] = calon
@@ -357,7 +379,24 @@ def main():
         time.sleep(2)
 
 
+def kerja():
+    """Bagian simulasi, dijalankan oleh exe ini sendiri sebagai proses kedua kalau CST-nya versi lama."""
+    del sys.argv[1]
+    if sys.stdout is None:
+        sys.stdout = sys.stderr = open(1, "w", encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
+    try:
+        runpy.run_path(str(DASAR / "tools" / "buat_antena.py"), run_name="__main__")
+    except SystemExit as e:
+        if isinstance(e.code, str):
+            print(e.code)
+        return 1 if e.code else 0
+    return 0
+
+
 if __name__ == "__main__":
+    if "--kerja" in sys.argv[1:2]:
+        sys.exit(kerja())
     if sys.stdout is None:                      # exe tanpa konsol
         sys.stdout = sys.stderr = open(os.devnull, "w")
     try:

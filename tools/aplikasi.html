@@ -14,7 +14,7 @@ aside{background:var(--panel);border-right:1px solid var(--garis);display:flex;f
 aside>header{padding:18px 24px 4px;display:flex;justify-content:space-between;align-items:baseline}
 h1{font-size:23px}
 .tautan{background:none;border:0;padding:2px 0;color:var(--aksi);text-decoration:underline;text-underline-offset:3px}
-form{padding:4px 24px 18px;flex:1}
+form{padding:12px 24px 18px;flex:1}
 fieldset{border:0;padding:0;margin:16px 0 0;min-width:0}
 legend,.label{padding:0;font-family:var(--angka);font-size:16px;margin-bottom:7px;display:block}
 .jenis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -25,7 +25,11 @@ input[type=radio]{position:absolute;opacity:0;inset:0;width:100%;height:100%;mar
 .jenis input:checked+span,.pil input:checked+span{background:var(--alas);border-color:var(--alas);color:#fff}
 .pil{display:flex;flex-wrap:wrap;gap:6px}.pil span{display:block;padding:5px 12px;border:1px solid var(--garis);border-radius:4px;background:#fff}
 input[type=radio]:focus-visible+span{outline:3px solid #e8a13a;outline-offset:2px}
-.sub{margin-top:10px}.dua{display:flex;gap:26px}.dua .label{font-size:14px;margin-bottom:4px}
+.pilih{display:grid;grid-template-columns:86px 1fr;align-items:center;margin-top:14px}.pilih>:first-child{color:var(--redup)}
+.pilih .pil{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0}.pilih .pil span{padding:6px 0;text-align:center;border-radius:0;margin-left:-1px}
+.pilih .pil label:first-child span{border-radius:4px 0 0 4px;margin-left:0}.pilih .pil label:last-child span{border-radius:0 4px 4px 0}
+#array .ket{margin:6px 0 0 86px}select{font:inherit;color:inherit;width:100%;padding:7px 8px;border:1px solid #93a8ad;border-radius:4px;background:#fff}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dua button{margin:0;font-size:16px;padding:10px 6px}
 .isi{display:flex;align-items:center;gap:8px}
 .isi input{width:112px;padding:6px 10px;border:1px solid #93a8ad;border-radius:4px;background:#fff}
 #frek{font-family:var(--angka);font-size:26px;width:142px;padding:3px 10px}
@@ -42,61 +46,68 @@ button:disabled{background:#d5dedf;border-color:#d5dedf;color:#5d7278;cursor:def
 main{height:100vh;overflow:auto;display:flex;flex-direction:column}
 .meja{position:relative;flex:1 0 400px;background-color:var(--alas);background-image:linear-gradient(var(--alas2) 1px,transparent 1px),linear-gradient(90deg,var(--alas2) 1px,transparent 1px);background-size:24px 24px;display:flex;align-items:center;justify-content:center;padding:62px 40px 44px;min-height:0}
 .meja>svg{width:100%;height:100%;position:absolute;inset:0;padding:66px 46px 46px}
-.meja h2{position:absolute;left:28px;top:18px;color:#fff;font-size:24px;z-index:1}
+.meja h2{position:absolute;left:28px;right:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;top:18px;color:#fff;font-size:24px;z-index:1}
 .sisi{position:absolute;right:26px;top:20px;z-index:1;display:flex}
 .sisi button{background:#ffffff14;border:1px solid #ffffff70;color:#fff;padding:3px 12px;font-size:14px}.sisi button[aria-pressed=true]{background:#fff;color:var(--alas)}
 .sisi button:first-child{border-radius:4px 0 0 4px}.sisi button:last-child{border-radius:0 4px 4px 0;border-left:0}
-.bawah{display:grid;grid-template-columns:minmax(250px,1fr) 250px;gap:8px 36px;padding:20px 28px 26px}
+.bawah{display:grid;grid-template-columns:minmax(250px,1fr) 250px;gap:8px 36px;padding:22px 28px 26px}
 h3{font-size:17px;margin-bottom:8px}
 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:0 20px}dt,dd{margin:0;padding:4px 0;border-bottom:1px solid var(--garis)}dt{color:var(--redup)}dd{font-variant-numeric:tabular-nums}
-.pesan{margin:12px 0 0;padding-left:18px;color:#3c555d}.masalah{color:var(--bahaya);font-weight:600;padding-left:0;list-style:none}
+.pesan{margin:12px 0 0;padding-left:18px;color:#3c555d}.masalah{color:var(--bahaya);font-weight:600;padding-left:0;list-style:none}#masalah{padding:0;margin:0 0 10px}
 .kotak{max-width:900px;width:100%;margin:0 auto;padding:26px 30px 40px}.kotak h2{font-size:27px}
-.angka{display:flex;flex-wrap:wrap;gap:8px 40px;margin:14px 0 20px}.angka div{color:var(--redup)}.angka b{display:block;font:600 32px/1.15 var(--angka);color:var(--tinta)}
+#ringkas{margin:0 0 18px}#ringkas b{font-size:25px}.angka{display:flex;flex-wrap:wrap;gap:8px 40px;margin:14px 0 20px}.angka div{color:var(--redup)}.angka b{display:block;font:600 32px/1.15 var(--angka);color:var(--tinta)}
 .tombol{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.tombol button{width:auto;margin:0;padding:9px 18px;font-size:16px}
 pre{white-space:pre-wrap;font:13px/1.5 Consolas,monospace;background:#fff;border:1px solid var(--garis);padding:12px 14px;max-height:220px;overflow:auto}
 .jalan{height:4px;background:#cbd8da;overflow:hidden;margin:14px 0 18px}.jalan i{display:block;height:100%;width:30%;background:var(--tembaga);animation:g 1.6s infinite ease-in-out alternate}@keyframes g{from{transform:translateX(0)}to{transform:translateX(233%)}}
 .tab{display:flex;gap:22px;margin-bottom:10px;border-bottom:1px solid var(--garis)}.tab button{background:none;border:0;border-bottom:3px solid transparent;padding:2px 0 7px;font:600 17px var(--angka);color:var(--redup)}.tab button[aria-pressed=true]{color:var(--tinta);border-color:var(--tembaga)}
-.guna{list-style:none;margin:8px 0 0;padding:0}.guna>li{display:grid;grid-template-columns:74px 1fr;gap:2px 14px;padding:10px 0;border-bottom:1px solid var(--garis)}.guna p{margin:1px 0 0}.guna b{font-weight:600}
-.cap{align-self:start;text-align:center;border-radius:4px;padding:2px 0;font-size:13px;border:1px solid}.cocok{background:#1f6b4a;border-color:#1f6b4a;color:#fff}.bisa{background:#fff;border-color:#8a6410;color:#76550b}.kurang{border-color:#93a8ad;color:var(--redup)}
+.guna details{margin:0;padding:0;border:0;border-bottom:1px solid var(--garis)}.guna summary{display:grid;grid-template-columns:1fr 64px 74px 14px;gap:14px;align-items:center;padding:10px 0;color:var(--tinta);list-style:none}.guna summary::-webkit-details-marker{display:none}
+.guna summary::after{content:"";width:7px;height:7px;border:solid var(--redup);border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-4px}.guna details[open]>summary::after{transform:rotate(225deg);margin-top:4px}.guna summary:hover b{color:var(--aksi)}
+.guna b{font-weight:600}.guna summary i{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}.guna p{margin:0 0 6px}.guna details>div{padding:0 0 10px}
+.cap{text-align:center;border-radius:4px;padding:2px 0;font-size:13px;border:1px solid}.cocok{background:#1f6b4a;border-color:#1f6b4a;color:#fff}.bisa{background:#fff;border-color:#8a6410;color:#76550b}.kurang{border-color:#93a8ad;color:var(--redup)}
 .jauh{display:flex;flex-wrap:wrap;gap:4px 26px;margin-top:6px!important;color:var(--redup);font-size:14px}.jauh span b{color:var(--tinta);font:600 16px var(--angka)}
 table{border-collapse:collapse;width:100%;margin-top:12px}td,th{text-align:left;padding:9px 14px 9px 0;border-bottom:1px solid var(--garis)}th{font-weight:400;color:var(--redup)}
 dialog{border:0;padding:0;width:min(860px,94vw);height:92vh;border-radius:6px;overflow:hidden}dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#0d2a33b0}
 dialog div{display:flex;justify-content:flex-end;padding:8px 12px;border-bottom:1px solid var(--garis)}iframe{border:0;flex:1;width:100%}
+@media(min-width:861px) and (max-width:1150px){body{grid-template-columns:340px 1fr}.bawah{grid-template-columns:1fr 190px;gap:8px 24px}#ringkas{gap:8px 24px}#ringkas b{font-size:20px}.guna summary{gap:10px}}
+.setel{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px 40px;margin:26px 0;padding-top:22px;border-top:1px solid var(--garis)}.setel p{margin:0 0 10px}.setel .ket{margin-top:10px}
+.lipat{border-top:1px solid var(--garis);padding-top:14px}.lipat>summary{font:600 17px var(--angka);color:var(--tinta)}
 @media(max-width:860px){body{display:block;height:auto}aside,main{height:auto;border:0}.meja{height:420px}.bawah{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.jalan i{animation:none;width:100%}}
 </style></head><body>
 <aside>
 <header><h1>Buat Antena</h1><button class="tautan" type="button" id="kelistBtn">Hasil sebelumnya</button></header>
 <form id="form" autocomplete="off">
- <fieldset><legend>Antena apa?</legend>
-  <div class="jenis" id="grup"></div>
-  <div class="sub pil" id="sub"></div>
-  <div class="sub dua" id="array"><div id="barisF"><span class="label" id="barisL">Baris</span><div class="pil" id="baris"></div></div><div><span class="label" id="kolomL">Kolom</span><div class="pil" id="kolom"></div></div></div>
- <div class="sub" id="catuF"><span class="label" style="font-size:14px;margin-bottom:4px">Saluran catu</span><div class="pil" id="catu"></div><p class="ket" id="catuKet"></p></div>
- </fieldset>
- <fieldset id="bahanF"><legend>Papannya dari bahan apa?</legend><div class="pil" id="bahan"></div><p class="ket" id="bahanKet"></p>
-  <div id="sendiri" hidden><label class="baris">Konstanta dielektrik (er)<input type="number" id="er" value="4.4" step="any" min="1.05" max="12"></label><label class="baris">Tan delta<input type="number" id="tand" value="0.02" step="any" min="0" max="0.1"></label></div></fieldset>
- <fieldset><label class="label" for="frek" id="frekL">Frekuensi kerja</label><div class="isi"><input id="frek" inputmode="decimal" value="2,4"><span>GHz</span></div><p class="ket" id="frekKet"></p></fieldset>
+ <div class="jenis" id="grup" role="group" aria-label="Jenis antena"></div>
+ <div class="pilih" id="subF"><span id="subL">Bentuk</span><div class="pil" id="sub"></div></div>
+ <div id="array">
+  <div class="pilih"><span id="barisL">Baris</span><div class="pil" id="baris"></div></div>
+  <div class="pilih"><span id="kolomL">Kolom</span><div class="pil" id="kolom"></div></div>
+  <div class="pilih"><span>Saluran</span><div class="pil" id="catu"></div></div>
+  <p class="ket" id="catuKet"></p></div>
+ <div class="pilih"><label for="frek" id="frekL">Frekuensi</label><div class="isi"><input id="frek" inputmode="decimal" value="2,4"><span>GHz</span></div></div>
+ <div id="bahanF"><div class="pilih"><label for="bahan">Bahan</label><select id="bahan" name="bahan"></select></div>
+  <div id="sendiri" hidden><label class="baris">Konstanta dielektrik (er)<input type="number" id="er" value="4.4" step="any" min="1.05" max="12"></label><label class="baris">Tan delta<input type="number" id="tand" value="0.02" step="any" min="0" max="0.1"></label></div></div>
  <label class="baris" id="lilitanF">Jumlah lilitan<input type="number" id="lilitan" value="5" min="3" max="10"></label>
  <label class="baris" id="gainF">Gain yang dituju (dBi)<input type="number" id="gain" value="18" min="12" max="20" step="any"></label>
- <details id="lanjut"><summary>Atur tebal papan, pita, dan lainnya</summary>
+ <details id="lanjut"><summary>Pengaturan lain</summary>
   <label class="baris">Tebal papan (mm)<input type="number" id="tebal" step="any" min="0.1" max="10"></label>
   <label class="baris" id="pitaF">Lebar pita minimal (MHz)<input type="number" id="pita" min="0" max="5000" step="any" placeholder="bebas"></label>
-  <label class="baris">Setel sampai pas di frekuensinya (lebih lama)<input type="checkbox" id="teliti"></label>
-  <label class="baris" id="smaF">Simulasikan juga dengan konektor SMA<input type="checkbox" id="sma"></label></details>
+  <label class="baris">Setel sampai pas (lebih lama)<input type="checkbox" id="teliti"></label>
+  <label class="baris" id="smaF">Sertakan konektor SMA<input type="checkbox" id="sma"></label></details>
 </form>
 <section class="putusan"><h2 id="tanya">Mau disimulasikan di CST?</h2>
- <button class="utama" type="button" id="simulasi">Simulasikan di CST</button>
- <button class="kedua" type="button" id="simpan">Tidak, simpan desainnya saja</button>
+ <div class="pilih" style="margin:0 0 12px"><span>Versi CST</span><div class="pil" id="lama"></div></div>
+ <div class="dua"><button class="utama" type="button" id="simulasi">Simulasikan</button><button class="kedua" type="button" id="simpan">Simpan saja</button></div>
  <p class="ket" id="cstKet"></p><p class="ket masalah" id="galat" role="alert"></p><p class="ket" id="versi" style="margin-top:8px"></p>
  <form id="cstF" hidden><div class="isi"><input id="cstI" style="width:auto;flex:1;min-width:0" placeholder="D:\CST\AMD64" aria-label="Folder CST"><button class="kedua" style="width:auto;margin:0;padding:6px 14px">Pakai</button></div></form></section>
 </aside>
 <main>
  <div id="vDesain" style="display:contents">
   <section class="meja"><h2 id="judul"></h2><div class="sisi" id="sisi"><button type="button" data-s="atas" aria-pressed="true">Sisi atas</button><button type="button" data-s="bawah" aria-pressed="false">Sisi bawah</button></div><svg id="gambar" role="img" aria-label="Gambar antena"></svg></section>
-  <section class="bawah"><div><div class="tab" id="tab"><button type="button" data-t="guna" aria-pressed="true">Cocok buat apa?</button><button type="button" data-t="ukur" aria-pressed="false">Ukuran</button></div><ul class="pesan" id="masalah"></ul><div id="tGuna"></div><div id="tUkur" hidden><dl id="ukuran"></dl><ul class="pesan" id="catatan"></ul></div></div>
-   <div><h3>Arah pancaran</h3><svg id="pola" viewBox="0 0 250 222" role="img" aria-label="Perkiraan arah pancaran"></svg><p class="ket" id="polaKet"></p></div></section></div>
+  <section class="bawah"><div><div class="angka" id="ringkas"></div><div class="tab" id="tab"><button type="button" data-t="guna" aria-pressed="true">Kegunaan</button><button type="button" data-t="ukur" aria-pressed="false">Ukuran</button><button type="button" data-t="catat" aria-pressed="false">Catatan</button></div><ul class="pesan" id="masalah"></ul><div id="tGuna"></div><div id="tUkur" hidden><dl id="ukuran"></dl></div><div id="tCatat" hidden><ul class="pesan" id="catatan"></ul></div></div>
+   <div><h3>Perkiraan arah pancaran</h3><svg id="pola" viewBox="0 0 250 222" role="img" aria-label="Perkiraan arah pancaran"></svg><p class="ket" id="polaKet"></p></div></section></div>
  <section class="kotak" id="vKerja" hidden></section>
+ <section class="kotak" id="vLama" hidden></section>
  <section class="kotak" id="vSimpan" hidden></section>
  <section class="kotak" id="vDaftar" hidden></section>
 </main>
@@ -107,15 +118,14 @@ const T='fill="#dc9a5e"',ikon={patch:`<rect x="8" y="3" width="22" height="16" $
  array:`<g ${T}><rect x="3" y="2" width="13" height="10"/><rect x="22" y="2" width="13" height="10"/><path d="M9 12h2v5h16v-5h2v7h-9v11h-2V19H9z"/></g>`,
  lebar:`<path d="M18 30V20h-1Q15 6 3 2h12q3 6 4 12Q20 8 23 2h12Q23 6 21 20h-1v10z" ${T}/>`,
  logam:`<g stroke="#dc9a5e" stroke-width="2.500"><path d="M4 16h30M8 3v26M19 5v22M29 7v18"/></g>`};
-const GRUP={patch:["Patch",{"1x1":"Linear",rhcp:"Sirkular RHCP",lhcp:"Sirkular LHCP"}],array:["Array",null],
- lebar:["Pita lebar",{cakram:"Cakram, segala arah",vivaldi:"Vivaldi, terarah"}],logam:["Logam",{dipole:"Dipole",yagi:"Yagi",helical:"Helical",horn:"Horn"}]};
-const BAHANKET={FR4:"Paling murah dan gampang dicari, tapi banyak rugi. Gain-nya lebih rendah.",RT5880:"Rugi kecil, cocok untuk gain tinggi. Harganya mahal.",
- RO4003C:"Rugi kecil dan dicetak semudah FR4.",RO4350B:"Mirip RO4003C, sedikit lebih rugi.",RO3003:"Rugi sangat kecil, stabil terhadap suhu.",Lain:"Isi sifat bahannya dari datasheet, lalu tebal papannya di bawah."};
+const GRUP={patch:["Patch",{"1x1":"Linear",rhcp:"RHCP",lhcp:"LHCP"}],array:["Array",null],
+ lebar:["Pita lebar",{cakram:"Cakram",vivaldi:"Vivaldi"}],logam:["Logam",{dipole:"Dipole",yagi:"Yagi",helical:"Helical",horn:"Horn"}]};
+const BAHANKET={FR4:"murah, banyak rugi",RT5880:"rugi kecil, mahal",RO4003C:"rugi kecil",RO4350B:"rugi kecil",RO3003:"rugi paling kecil",Lain:"isi sendiri"};
 const WARNA={FR4:"#b9bd7c",RT5880:"#e7e8e4",RO4003C:"#efe9d3",RO4350B:"#e6dfc2",RO3003:"#f2f3f1",Lain:"#d6dbd3"};
 let S={grup:"array",sub:{patch:"1x1",lebar:"cakram",logam:"yagi"},baris:2,kolom:2,catu:"nyatu",bahan:"FR4"},A,D,sisi="atas",urut=0,tunda,putus=0,lihatSemua=0,akhirKerja="";
 const radio=(nama,daftar,pilih)=>Object.entries(daftar).map(([k,v])=>`<label><input type="radio" name="${nama}" value="${k}" ${k==pilih?"checked":""}><span>${v}</span></label>`).join("");
 const terpisah=()=>S.grup=="array"&&S.catu=="terpisah";
-const pilihan=()=>S.grup=="array"?`${S.baris}x${S.kolom}`:S.sub[S.grup],logam=()=>S.grup=="logam";
+const pilihan=()=>S.grup=="array"?`${S.baris}x${S.kolom}`:S.sub[S.grup],logam=()=>S.grup=="logam",adaCst=()=>S.lama?A.cst_lama:A.cst;
 async function api(j,isi){const r=await fetch("/api/"+j,isi?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(isi)}:{});const d=await r.json();if(!r.ok)throw Error(d.galat);return d}
 function argumen(){const p=pilihan(),a=[],n=i=>$(i).value.trim().replace(",",".");
  a.push(p=="rhcp"||p=="lhcp"?"sirkular":p);if(!logam())a.push(S.bahan);a.push(n("frek")||"-");
@@ -123,32 +133,36 @@ function argumen(){const p=pilihan(),a=[],n=i=>$(i).value.trim().replace(",","."
  if(n("tebal"))a.push(n("tebal"));if(p=="lhcp")a.push("lhcp");if(S.bahan=="Lain")a.push("er="+n("er"),"tand="+n("tand"));
  if(n("pita")&&S.grup!="lebar")a.push("pita="+n("pita"));if($("teliti").checked)a.push("teliti");if(terpisah())a.push("terpisah");else if($("sma").checked)a.push("sma");return a}
 function susunForm(){
- $("sub").hidden=S.grup=="array";$("array").hidden=$("catuF").hidden=S.grup!="array";$("smaF").hidden=terpisah();$("barisL").textContent=terpisah()?"Patch per port":"Baris";$("kolomL").textContent=terpisah()?"Jumlah port":"Kolom";
- $("catuKet").textContent=terpisah()?"Tiap kolom punya port sendiri, jadi berkasnya bisa dibelokkan ke samping lewat beda fase. Butuh phase shifter dan penggabung. Makin banyak patch per port, makin kuat tapi makin sempit ke atas-bawah.":"Semua patch digabung di papan. Langsung dipakai dengan satu kabel, arahnya tetap.";
+ $("subF").hidden=S.grup=="array";$("array").hidden=S.grup!="array";$("subL").textContent=S.grup=="patch"?"Polarisasi":"Bentuk";$("smaF").hidden=terpisah();$("barisL").textContent=terpisah()?"Patch/port":"Baris";$("kolomL").textContent=terpisah()?"Port":"Kolom";
+ const pil=(n,a)=>{if(!a.includes(S[n]))S[n]=a[a.length-1]<S[n]?a[a.length-1]:a[0];$(n).innerHTML=radio(n,Object.fromEntries(a.map(x=>[x,x])),S[n])};
+ const isiPil=terpisah()+"";if($("array").dataset.isi!=isiPil){$("array").dataset.isi=isiPil;pil("baris",terpisah()?A.ukuran.slice(0,3):A.ukuran);pil("kolom",terpisah()?A.ukuran.slice(1):A.ukuran)}
+ $("catuKet").textContent=terpisah()?"Arahnya bisa dibelokkan, tapi butuh phase shifter.":"";$("catuKet").hidden=!terpisah();
  if(S.grup!="array")$("sub").innerHTML=radio("sub",GRUP[S.grup][1],S.sub[S.grup]);
- $("bahanF").hidden=$("lanjut").hidden=logam();$("sendiri").hidden=S.bahan!="Lain";$("bahanKet").textContent=BAHANKET[S.bahan];
+ $("bahanF").hidden=$("lanjut").hidden=logam();$("sendiri").hidden=S.bahan!="Lain";
  if(S.bahan=="Lain"&&!logam()){$("lanjut").open=true;if(!$("tebal").value)$("tebal").value="1.6"}
  $("pitaF").hidden=S.grup=="lebar";$("lilitanF").hidden=pilihan()!="helical"||!logam();$("gainF").hidden=pilihan()!="horn"||!logam();
- $("frekL").textContent=S.grup=="lebar"?"Batas bawah pita":"Frekuensi kerja";$("frekKet").textContent=logam()?"0,1 sampai 40 GHz":"0,3 sampai 15 GHz";
+ $("frekL").textContent=S.grup=="lebar"?"Mulai dari":"Frekuensi";$("frek").title=logam()?"0,1 sampai 40 GHz":"0,3 sampai 15 GHz";
 }
 function minta(){clearTimeout(tunda);tunda=setTimeout(async()=>{const n=++urut;try{const d=await api("desain",{args:argumen()});if(n==urut){D=d;$("galat").textContent="";gambar()}}
  catch(e){if(n==urut){D=null;$("galat").textContent=e.message=="Failed to fetch"?"Aplikasinya sudah berhenti. Tutup jendela ini, lalu buka lagi.":e.message}}
  tombol()},140)}
-function tombol(){const bisa=D&&!D.masalah.length;$("simulasi").disabled=!bisa||!A.cst||!!A.sibuk;$("simpan").disabled=!bisa;
- $("cstKet").innerHTML=A.sibuk?"Masih ada simulasi yang berjalan.":A.cst?"":'CST tidak ketemu di komputer ini. Desain tetap bisa dilihat dan disimpan. <button class="tautan" type="button" id="punya">CST saya ada di folder lain</button>'}
-function tampil(l){$("vDesain").hidden=l!="desain";$("vDesain").style.display=l=="desain"?"contents":"none";$("vKerja").hidden=l!="kerja";$("vSimpan").hidden=l!="simpan";$("vDaftar").hidden=l!="daftar"}
+function tombol(){const bisa=D&&!D.masalah.length;$("simulasi").disabled=!bisa||!adaCst()||!!A.sibuk;$("simpan").disabled=!bisa;
+ $("cstKet").innerHTML=A.sibuk?"Masih ada simulasi yang berjalan.":adaCst()?"":S.lama?"CST versi lama tidak ketemu di Windows ini.":'CST tidak ketemu. <button class="tautan" type="button" id="punya">Pilih foldernya</button>'}
+function tampil(l){$("vDesain").hidden=l!="desain";$("vDesain").style.display=l=="desain"?"contents":"none";$("vKerja").hidden=l!="kerja";$("vSimpan").hidden=l!="simpan";$("vLama").hidden=l!="lama";$("vDaftar").hidden=l!="daftar"}
 function gambar(){
  $("judul").textContent=`${D.judul}, ${String(D.f0).replace(".",",")} GHz`;
  $("ukuran").innerHTML=D.ukuran.map(([a,b])=>`<dt>${aman(a)}</dt><dd>${aman(b)}</dd>`).join("");
- $("masalah").innerHTML=D.masalah.map(x=>`<li class="masalah">Tidak bisa dibuat: ${aman(x)}</li>`).join("");$("tGuna").innerHTML=guna(D.guna,1);
+ $("masalah").innerHTML=D.masalah.map(x=>`<li class="masalah">Tidak bisa dibuat: ${aman(x)}</li>`).join(""); const [pita,gain]=D.guna?D.guna.sifat.split(", "):[];$("ringkas").innerHTML=D.guna?angka("Perkiraan gain",gain.replace("gain ",""))+angka("Perkiraan pita",pita.replace(/ GHz sampai (.* GHz)/," sampai $1").replace(/ MHz sampai (.* MHz)/," sampai $1")):"";
+ $("tGuna").innerHTML=guna(D.guna,1);$("tab").lastElementChild.textContent=D.catatan.length?`Catatan (${D.catatan.length})`:"Catatan";
  $("catatan").innerHTML=[D.info,...D.catatan].filter(Boolean).map(x=>`<li>${aman(x[0].toUpperCase()+x.slice(1))}</li>`).join("");
  if(D.tebal)$("tebal").placeholder=D.tebal;$("sisi").hidden=!D.papan;const g=$("gambar");
  if(D.papan)gambarPapan(g);else if(!D.masalah.length)gambarLogam(g);else g.innerHTML="";gambarPola()}
 function guna(g,awal){if(!g)return "";const semua=lihatSemua||g.daftar.length<=4,d=semua?g.daftar:g.daftar.slice(0,3),ubah=(f,t)=>awal?`<button class="tautan" type="button" data-ghz="${f}">${t}</button>`:"";
- return `<p class="ket" style="margin:0">${awal?"Perkiraan":"Dari hasil simulasi"}: ${aman(g.sifat)}</p>`+(g.dekat.length?`<p>${g.daftar.length?"Belum pas untuk layanan di pita ini.":"Belum ada layanan umum di frekuensi ini."} ${awal?"Yang paling dekat: ":"Layanan terdekat: "}${g.dekat.map(x=>ubah(x.f,`${aman(x.nama)} (${koma3(x.f)} GHz)`)||`${aman(x.nama)} (${koma3(x.f)} GHz)`).join(", ")}.</p>`:"")
- +`<ul class="guna">${d.map(x=>`<li><span class="cap ${x.nilai}">${{cocok:"Cocok",bisa:"Bisa",kurang:"Kurang"}[x.nilai]}</span><div><b>${aman(x.nama)}</b><p>${aman(x.untuk)}</p>${x.alasan?`<p class="ket">${aman(x.alasan)} ${x.saran?ubah(x.saran,`Ubah ke ${koma3(x.saran)} GHz`):""}</p>`:""}${x.jangkauan.length?`<p class="jauh">${x.jangkauan.map(([t,j])=>`<span>${t} <b>${j}</b></span>`).join("")}</p>`:""}</div></li>`).join("")}</ul>`
- +(semua?"":`<p><button class="tautan" type="button" data-semua>Lihat ${g.daftar.length-3} kegunaan lainnya</button></p>`)
- +(d.some(x=>x.jangkauan.length)?'<p class="ket">Jarak dihitung dengan alat lawan yang umum, kedua antena setinggi 2 m, dan cadangan 10 dB. Di lapangan bisa jauh lebih pendek. Cek juga izin frekuensinya.</p>':"")}
+ return (g.dekat.length?`<p>${g.daftar.length?"Belum pas untuk layanan di pita ini.":"Belum ada layanan umum di frekuensi ini."} Yang paling dekat: ${g.dekat.map(x=>ubah(x.f,`${aman(x.nama)} (${koma3(x.f)} GHz)`)||`${aman(x.nama)} (${koma3(x.f)} GHz)`).join(", ")}.</p>`:"")
+ +`<div class="guna">${d.map(x=>`<details><summary><b>${aman(x.nama)}</b><span class="cap ${x.nilai}">${{cocok:"Cocok",bisa:"Bisa",kurang:"Kurang"}[x.nilai]}</span><i>${x.jangkauan.length?x.jangkauan[0][1]:""}</i></summary><div><p>${aman(x.untuk)}</p>${x.alasan?`<p>${aman(x.alasan)} ${x.saran?ubah(x.saran,`Ubah ke ${koma3(x.saran)} GHz`):""}</p>`:""}${x.jangkauan.length?`<p class="jauh">${x.jangkauan.map(([t,j])=>`<span>${t} <b>${j}</b></span>`).join("")}</p>`:""}</div></details>`).join("")}</div>`
+ +(semua?"":`<p><button class="tautan" type="button" data-semua>Lihat ${g.daftar.length-3} lainnya</button></p>`)
+ +(d.some(x=>x.jangkauan.length)?'<p class="ket">Jarak di lapangan terbuka, hitungan kasar. Aslinya bisa jauh lebih pendek. Cek juga izin frekuensinya.</p>':"")}
+const angka=(n,v)=>v?`<div><b>${aman(v)}</b>${n}</div>`:"";
 const koma3=v=>String(v).replace(".",",");
 function gambarPapan(g){const [x0,x1,y0,y1]=D.papan.papan,L=x1-x0,T=y1-y0,m=Math.max(L,T)*.09,b=sisi=="bawah";
  const X=x=>b?x0+x1-x:x,jalur=p=>"M"+p.map(q=>X(q[0]).toFixed(3)+" "+(-q[1]).toFixed(3)).join("L")+"Z",u=Math.max(L,T)/34;
@@ -158,7 +172,7 @@ function gambarPapan(g){const [x0,x1,y0,y1]=D.papan.papan,L=x1-x0,T=y1-y0,m=Math
  ${kotak} fill="#0d3540" opacity=".55" transform="translate(${u*.3} ${u*.4})"/>${kotak} fill="${WARNA[S.bahan]}"/>
  <path d="${D.papan[sisi].map(jalur).join("")}" fill="url(#cu)" stroke="#9b6230" stroke-width="${u*.03}"/>
  <path d="M${x0} ${-y0+u}H${x1}M${x0} ${-y0+u*.6}v${u*.8}M${x1} ${-y0+u*.6}v${u*.8}M${x0-u} ${-y0}V${-y1}M${x0-u*1.4} ${-y0}h${u*.8}M${x0-u*1.4} ${-y1}h${u*.8}" ${garis} fill="none"/>
- <g fill="#fff" font-size="${u*1.05}" font-family="Bahnschrift,sans-serif" text-anchor="middle"><text x="${(x0+x1)/2}" y="${-y0+u*2.3}">${koma(L)} mm</text><text transform="translate(${x0-u*1.5} ${-(y0+y1)/2}) rotate(-90)">${koma(T)} mm</text></g>`}
+ <g fill="#fff" font-size="${u*1.4}" font-family="Bahnschrift,sans-serif" text-anchor="middle"><text x="${(x0+x1)/2}" y="${-y0+u*2.6}">${koma(L)} mm</text><text transform="translate(${x0-u*1.5} ${-(y0+y1)/2}) rotate(-90)">${koma(T)} mm</text></g>`}
 const koma=v=>(v>=100?v.toFixed(0):v.toFixed(1)).replace(".",",");
 function gambarLogam(g){const P=D.param,j=D.jenis;let s="",v;const kawat=(x,l,r)=>`<rect x="${x-r}" y="${-l/2}" width="${2*r}" height="${l}" rx="${r}" fill="url(#lg)"/>`;
  if(j=="dipole"){const r=Math.max(P.r,P.L/70);v=[-P.L*.7,-P.L*.55,P.L*1.4,P.L*1.1];s=kawat(0,P.L,r)+`<rect x="${-r*2}" y="${-P.L/40}" width="${r*4}" height="${P.L/20}" fill="#1d5c6b"/><circle r="${r*1.1}" fill="#fff"/>`}
@@ -168,37 +182,42 @@ function gambarLogam(g){const P=D.param,j=D.jenis;let s="",v;const kawat=(x,l,r)
  g.setAttribute("viewBox",v.map(x=>x.toFixed(3)).join(" "));g.innerHTML=`<defs><linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="${v[0]}" y1="${v[1]}" x2="${v[0]+v[2]}" y2="${v[1]+v[3]}"><stop offset="0" stop-color="#f3c79c"/><stop offset="1" stop-color="#c98247"/></linearGradient></defs>`+s}
 function gambarPola(){const R=88,cx=125,cy=108,garis=p=>p.map(([a,g])=>{const r=R*(1+g/30),w=a*Math.PI/180;return `${(cx+r*Math.sin(w)).toFixed(1)},${(cy-r*Math.cos(w)).toFixed(1)}`}).join(" "),t=garis(D.pola);
  $("pola").innerHTML=[1,2,3].map(k=>`<circle cx="${cx}" cy="${cy}" r="${R*k/3}" fill="none" stroke="#c6d3d5"/>`).join("")+`<path d="M${cx} ${cy-R}V${cy+R}M${cx-R} ${cy}H${cx+R}" stroke="#c6d3d5"/><polygon points="${t}" fill="#0b5c8f" fill-opacity=".16" stroke="#0b5c8f" stroke-width="2.500" stroke-linejoin="round"/>`+D.belok.map(p=>`<polygon points="${garis(p)}" fill="none" stroke="#b8692a" stroke-width="1.500" stroke-dasharray="5 3"/>`).join("");
- $("polaKet").textContent=(D.port?"Cokelat putus-putus: berkas saat beda fasenya 90° ke tiap sisi. ":"")+({cakram:"Kurang lebih ke segala arah.",vivaldi:"Atas gambar = arah bukaan tembaga.",dipole:"Segala arah mendatar, lemah ke ujung kawat.",yagi:"Atas gambar = arah direktor.",helical:"Atas gambar = arah ujung lilitan.",horn:"Atas gambar = arah mulut horn."}[D.jenis]||"Atas gambar = tegak lurus papan, ke sisi atas.")+" Ini perkiraan bentuk dari rumus, belum hasil simulasi."}
+ $("polaKet").textContent=({cakram:"Segala arah",vivaldi:"Atas = arah bukaan tembaga",dipole:"Segala arah mendatar",yagi:"Atas = arah direktor",helical:"Atas = arah ujung lilitan",horn:"Atas = arah mulut horn"}[D.jenis]||"Atas = tegak lurus papan")+(D.port?". Putus-putus = saat dibelokkan.":"")}
 function grafik(k,f0,pakai){if(!k.length)return "";const sma=k.find(c=>!c.run),utama=k.find(c=>c.run==pakai)||k.filter(c=>c.run).at(-1);k=[...k.filter(c=>c.run&&c!=utama),...(sma?[sma]:[]),...(utama?[utama]:[])];const W=820,H=300,l=46,r=12,t=20,b=34,xs=k.flatMap(c=>[c.titik[0][0],c.titik.at(-1)[0]]),x0=Math.min(...xs),x1=Math.max(...xs),min=Math.max(-50,Math.min(-20,10*Math.floor(Math.min(...k.flatMap(c=>c.titik.map(p=>p[1])))/10)));
  const X=x=>l+(x-x0)/(x1-x0)*(W-l-r),Y=y=>t+y/min*(H-t-b),s=[];for(let y=0;y>=min;y-=10)s.push(`<path d="M${l} ${Y(y)}H${W-r}" stroke="${y==-10?"#54707a":"#c6d3d5"}" ${y==-10?'stroke-dasharray="5 4"':""}/><text x="${l-8}" y="${Y(y)+4}" text-anchor="end">${y}</text>`);
  for(let i=0;i<=4;i++){const x=x0+(x1-x0)*i/4;s.push(`<text x="${X(x)}" y="${H-12}" text-anchor="${i==0?"start":i==4?"end":"middle"}">${x.toFixed(x1<2?3:2).replace(".",",")}${i==4?" GHz":""}</text>`)}
  s.push(`<path d="M${X(f0)} ${t}V${H-b}" stroke="#54707a" stroke-dasharray="2 3"/><text x="${X(f0)}" y="13" text-anchor="middle">${String(f0).replace(".",",")} GHz</text>`);
  k.forEach(c=>{const akhir=c==utama||c==sma;s.push(`<svg x="${l}" y="${t}" width="${W-l-r}" height="${H-t-b}" viewBox="${l} ${t} ${W-l-r} ${H-t-b}"><polyline points="${c.titik.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ")}" fill="none" stroke="${c==sma?"#b8692a":akhir?"#0b5c8f":"#9db4ba"}" stroke-width="${akhir?2.5:1.5}"/></svg>`)});
- return `<h3>S11 (dB)</h3><svg viewBox="0 0 ${W} ${H}" font-size="13" fill="#54707a" role="img" aria-label="Grafik S11">${s.join("")}</svg><p class="ket">Garis biru: ${aman(utama.nama.toLowerCase())}${pakai?", yang dipakai":""}.${sma?" Cokelat: dengan konektor SMA.":""}${k.length>(sma?2:1)?" Abu-abu: simulasi lainnya.":""} Makin ke bawah makin bagus, batasnya -10 dB.</p>`}
+ return `<h3>S11 (dB)</h3><svg viewBox="0 0 ${W} ${H}" font-size="13" fill="#54707a" role="img" aria-label="Grafik S11">${s.join("")}</svg><p class="ket">Biru: ${pakai?"yang dipakai":aman(utama.nama.toLowerCase())}.${sma?" Cokelat: dengan konektor SMA.":""}${k.length>(sma?2:1)?" Abu-abu: simulasi lainnya.":""} Bagus kalau di bawah -10 dB.</p>`}
 const jam=d=>`${Math.floor(d/60)} menit ${d%60} detik`;
-function kerja(s){const h=Object.fromEntries(s.hasil),gain=Object.entries(h).find(([k])=>k.startsWith("Gain")),pita=h.Bandwidth||h["Pita S11 < -10 dB"],angka=(n,v)=>v?`<div><b>${aman(v)}</b>${n}</div>`:"";
+const LIHAT={};
+function kerja(s,el="vKerja"){LIHAT[el]=s;const h=Object.fromEntries(s.hasil),gain=Object.entries(h).find(([k])=>k.startsWith("Gain")),pita=h.Bandwidth||h["Pita S11 < -10 dB"];
  let o=`<h2>${aman(s.judul)}, ${String(s.f0).replace(".",",")} GHz</h2>`;
  if(s.jalan)o+=`<p>CST sedang menghitung, sudah ${jam(s.detik)}. Jangan tutup CST.</p><div class="jalan"><i></i></div>`;
  else if(s.gagal)o+=`<p class="masalah">Simulasinya gagal. Baca pesan paling bawah, atau salin semuanya kalau mau minta bantuan.</p>`;
  else o+=`<div class="angka">${angka("S11 di frekuensi kerja",h["S11 di f0"])}${angka("Gain maksimum",gain&&gain[1].replace(/ dBi.*/," dBi"))}${angka("Bandwidth",pita&&pita.split(" (")[0])}</div>`;
  const belok=s.hasil.filter(([k])=>k.startsWith("Belok")||k.startsWith("Kopling"));if(belok.length)o+=`<h3>Berkas dibelokkan</h3><dl style="margin-bottom:20px">${belok.map(([a,b])=>`<dt>${aman(a.replace("Belok, b","B"))}</dt><dd>${aman(b)}</dd>`).join("")}</dl>`;
- o+=grafik(s.kurva,s.f0,s.pakai);
- if(s.meleset!=null){const pas=Math.abs(s.meleset)<=.06;o+=`<h3 style="margin-top:22px">${pas?`Resonansinya sudah pas di ${koma3(s.f0)} GHz`:`Mau dipaskan ke ${koma3(s.f0)} GHz?`}</h3><p style="margin:0">Titik S11 terendahnya di ${aman(h.Resonansi.split(",")[0]).replace(".",",")}, meleset ${Math.abs(s.meleset*s.f0*10).toFixed(1).replace(".",",")} MHz (${Math.abs(s.meleset).toFixed(2).replace(".",",")}%).</p><p class="ket">Antena yang dicetak tetap bisa meleset 1 sampai 2%, karena bahan papannya tidak persis sama dengan datasheet.</p>${pas?"":'<div class="tombol" style="margin:10px 0"><button class="kedua" data-teliti>Setel lagi sampai pas</button></div>'}`}
- if(s.guna)o+=`<h3 style="margin-top:22px">Cocok buat apa?</h3>${guna(s.guna,0)}`;
+ o+=grafik(s.kurva,s.f0,s.pakai);let t="";
+ if(s.meleset!=null){const pas=Math.abs(s.meleset)<=.06;t+=`<div><h3>${pas?`Resonansinya sudah pas di ${koma3(s.f0)} GHz`:`Mau dipaskan ke ${koma3(s.f0)} GHz?`}</h3><p>Sekarang meleset ${Math.abs(s.meleset*s.f0*10).toFixed(1).replace(".",",")} MHz (${Math.abs(s.meleset).toFixed(2).replace(".",",")}%). Hasil cetak bisa meleset 1 sampai 2%.</p>${pas?"":'<button class="kedua" style="width:auto;margin:0;padding:8px 16px" data-teliti>Setel lagi sampai pas</button>'}</div>`}
+ if(s.args&&s.args.length)t+=`<div><h3>Mau geser frekuensinya?</h3><div class="isi"><input data-baru inputmode="decimal" aria-label="Frekuensi baru" placeholder="${koma3(s.f0)}"><span>GHz</span><button class="kedua" style="width:auto;margin:0;padding:6px 16px" data-geser ${adaCst()?"":"disabled"}>Geser dan simulasikan</button></div><p class="ket" data-info aria-live="polite">Bahan dan tebal papannya tetap.</p></div>`;
  if(!s.jalan)o+=`<div class="tombol">${s.gagal?"":`<button class="utama" data-l="${aman(s.folder)}">Lihat laporan lengkap</button>`}${s.folder?`<button class="kedua" data-f="${aman(s.folder)}">Buka folder hasil</button>`:""}<button class="kedua" data-k>Buat antena lain</button></div>`;
+ if(t)o+=`<div class="setel">${t}</div>`;
+ if(s.guna)o+=`<details class="lipat"${$(el).querySelector(".lipat")?.open?" open":""}><summary>Cocok buat apa?</summary>${guna(s.guna,0)}</details>`;
  if(s.jalan||s.gagal)o+=`<h3>Catatan proses</h3><pre>${aman(s.baris.join("\n"))}</pre>`;
- const p=$("vKerja").querySelector("pre"),y=p?p.scrollTop:0,ujung=!p||p.scrollTop+p.clientHeight>p.scrollHeight-20;$("vKerja").innerHTML=o;const q=$("vKerja").querySelector("pre");if(q)q.scrollTop=ujung?1e6:y}
+ const p=$(el).querySelector("pre"),y=p?p.scrollTop:0,ujung=!p||p.scrollTop+p.clientHeight>p.scrollHeight-20;$(el).innerHTML=o;const q=$(el).querySelector("pre");if(q)q.scrollTop=ujung?1e6:y}
 async function pantau(){try{const s=await api("status"),dulu=A.sibuk;A.sibuk=s.jalan;if(dulu!=s.jalan)tombol();if(s.ada){const t=JSON.stringify(s);if(t!=akhirKerja){akhirKerja=t;kerja(s)}}if(putus){putus=0;$("galat").textContent="";minta()}}catch{if(++putus>1){$("galat").textContent="Aplikasinya sudah berhenti. Tutup jendela ini, lalu buka lagi.";$("simulasi").disabled=$("simpan").disabled=true}}setTimeout(pantau,A.sibuk?1500:4000)}
 async function daftar(){const d=await api("riwayat"),t=x=>new Date(x.waktu*1e3).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
- $("vDaftar").innerHTML=`<h2>Hasil sebelumnya</h2>${A.sibuk||akhirKerja?'<div class="tombol"><button class="kedua" data-j>Lihat simulasi terakhir</button></div>':""}<table><tr><th>Antena</th><th>S11</th><th>Gain</th><th>Tanggal</th><th></th></tr>${d.map(x=>`<tr><td>${aman(x.judul)}${x.contoh?" (contoh)":""}</td><td>${aman(x.s11||"belum disimulasi")}</td><td>${aman(x.gain||"")}</td><td>${x.contoh?"":t(x)}</td><td>${x.laporan?`<button class="tautan" data-l="${x.contoh?"contoh/":""}${aman(x.folder)}">Laporan</button>`:""} ${x.contoh?"":`<button class="tautan" data-f="${aman(x.folder)}">Folder</button>`}</td></tr>`).join("")}</table><div class="tombol"><button class="kedua" data-k>Kembali ke desain</button></div>`;tampil("daftar")}
+ $("vDaftar").innerHTML=`<h2>Hasil sebelumnya</h2>${A.sibuk||akhirKerja?'<div class="tombol"><button class="kedua" data-j>Lihat simulasi terakhir</button></div>':""}<table><tr><th>Antena</th><th>S11</th><th>Gain</th><th>Tanggal</th><th></th></tr>${d.map(x=>`<tr><td>${aman(x.judul)}${x.contoh?" (contoh)":""}</td><td>${aman(x.s11||"belum disimulasi")}</td><td>${aman(x.gain||"")}</td><td>${x.contoh?"":t(x)}</td><td>${x.laporan?x.contoh?`<button class="tautan" data-l="contoh/${aman(x.folder)}">Laporan</button>`:`<button class="tautan" data-b="${aman(x.folder)}">Buka</button>`:""} ${x.contoh?"":`<button class="tautan" data-f="${aman(x.folder)}">Folder</button>`}</td></tr>`).join("")}</table><div class="tombol"><button class="kedua" data-k>Kembali ke desain</button></div>`;tampil("daftar")}
 document.body.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.l){$("isiL").src="/laporan/"+b.dataset.l;$("dlg").showModal()}
  if(b.dataset.f)api("buka",{folder:b.dataset.f}).catch(x=>$("galat").textContent=x.message);
+ if(b.dataset.b)api("hasil/"+b.dataset.b).then(s=>{kerja(s,"vLama");tampil("lama")}).catch(x=>$("galat").textContent=x.message);
  if("k" in b.dataset)tampil("desain");if("j" in b.dataset)tampil("kerja");
  if(b.dataset.s){sisi=b.dataset.s;$("sisi").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x==b));gambar()}
- if("teliti" in b.dataset){const s=JSON.parse(akhirKerja);b.disabled=true;mulai([...s.args,"teliti","awal="+s.folder],s)}
- if("semua" in b.dataset){lihatSemua=1;if(D)$("tGuna").innerHTML=guna(D.guna,1);if(akhirKerja)kerja(JSON.parse(akhirKerja))}
- if(b.dataset.t){$("tGuna").hidden=b.dataset.t!="guna";$("tUkur").hidden=b.dataset.t!="ukur";$("tab").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x==b))}
+ const s=LIHAT[b.closest("section")?.id];if("geser" in b.dataset){const f=b.parentNode.querySelector("[data-baru]").value.trim().replace(",",".");const a=[...s.args],i=/^[a-z]/.test(a[0])&&["dipole","yagi","helical","horn"].includes(a[0])?1:2;if(!(+f>0)){$("galat").textContent="Isi dulu frekuensi barunya.";b.parentNode.nextElementSibling.textContent="Isi dulu frekuensi barunya, misalnya 2,437."}else{a[i]=f;mulai([...a,"awal="+s.folder],{judul:s.judul,f0:+f},b.parentNode.nextElementSibling)}}
+ if("teliti" in b.dataset){b.disabled=true;mulai([...s.args,"teliti","awal="+s.folder],s)}
+ if("semua" in b.dataset){lihatSemua=1;if(D)$("tGuna").innerHTML=guna(D.guna,1);for(const el in LIHAT)kerja(LIHAT[el],el)}
+ if(b.dataset.t){$("tGuna").hidden=b.dataset.t!="guna";$("tUkur").hidden=b.dataset.t!="ukur";$("tCatat").hidden=b.dataset.t!="catat";$("tab").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x==b))}
  if(b.dataset.ghz){$("frek").value=koma3(b.dataset.ghz);D=null;tombol();minta()}
  if(b.id=="punya"){$("cstF").hidden=false;$("cstI").focus()}});
 $("tutup").onclick=()=>$("dlg").close();$("kelistBtn").onclick=daftar;
@@ -206,10 +225,15 @@ $("form").onsubmit=e=>e.preventDefault();
 $("cstF").onsubmit=async e=>{e.preventDefault();try{A.cst=(await api("cst",{folder:$("cstI").value})).cst;$("cstF").hidden=true;$("galat").textContent="";tombol()}catch(x){$("galat").textContent=x.message}};
 $("form").addEventListener("input",e=>{const {name:n,value:v}=e.target;if(n=="grup")S.grup=v;if(n=="sub")S.sub[S.grup]=v;if(n=="baris"||n=="kolom")S[n]=+v;if(n=="catu")S.catu=v;if(n=="bahan"){S.bahan=v;$("tebal").value=""}
  if(n)susunForm();lihatSemua=0;tampil("desain");D=null;tombol();minta()});
-async function mulai(args,d){try{$("simulasi").disabled=true;$("galat").textContent="";await api("simulasi",{args});A.sibuk=true;tombol();akhirKerja="";kerja({judul:d.judul,f0:d.f0,jalan:true,detik:0,kurva:[],hasil:[],baris:[]});tampil("kerja")}catch(e){$("galat").textContent=e.message;tombol()}}
+async function mulai(args,d,info){try{$("simulasi").disabled=true;$("galat").textContent="";await api("simulasi",{args,lama:!!S.lama});A.sibuk=true;tombol();akhirKerja="";kerja({judul:d.judul,f0:d.f0,jalan:true,detik:0,kurva:[],hasil:[],baris:[]});tampil("kerja")}catch(e){$("galat").textContent=e.message;if(info)info.textContent=e.message;tombol()}}
+$("vKerja").parentNode.addEventListener("input",e=>{if(!("baru" in e.target.dataset))return;const s=LIHAT[e.target.closest("section").id],f=+e.target.value.replace(",","."),k=s.kurva.find(c=>c.run&&c.run==s.pakai)||s.kurva.filter(c=>c.run).at(-1),t=k&&k.titik,info=e.target.parentNode.nextElementSibling;
+ if(!t||!(f>=t[0][0]&&f<=t.at(-1)[0])){info.textContent="Bahan dan tebal papannya tetap.";return}
+ const v=t.reduce((a,b)=>Math.abs(b[0]-f)<Math.abs(a[0]-f)?b:a)[1],pita=(Object.fromEntries(s.hasil).Bandwidth||"").match(/\(([\d.]+) sampai ([\d.]+)/),dalam=pita&&f>=+pita[1]&&f<=+pita[2];
+ info.textContent=`S11 sekarang ${koma3(v.toFixed(1))} dB di ${koma3(f)} GHz. `+(dalam?"Sudah bisa dipakai tanpa digeser.":"Memang perlu digeser.")});
+$("lama").addEventListener("input",e=>{S.lama=e.target.value=="lama";tombol();for(const el in LIHAT)kerja(LIHAT[el],el)});
 $("simulasi").onclick=()=>mulai(argumen(),D);
 $("simpan").onclick=async()=>{try{const f=(await api("simpan",{args:argumen()})).folder;$("vSimpan").innerHTML=`<h2>Desain tersimpan</h2><p>Ukurannya dari hitungan dan belum disimulasi, jadi frekuensinya bisa meleset beberapa persen. Simulasikan dulu sebelum dicetak.</p><p>Untuk simulasi manual, buat project Microwave Studio kosong di CST, lalu buka file .bas lewat Macros dan jalankan.</p><p>Folder: ${aman(f)}</p><div class="tombol"><button class="utama" data-f="${aman(f)}">Buka foldernya</button><button class="kedua" data-k>Kembali ke desain</button></div>`;tampil("simpan")}catch(e){$("galat").textContent=e.message}};
 (async()=>{A=await api("awal");$("versi").textContent="Versi "+A.versi;$("grup").innerHTML=Object.entries(GRUP).map(([k,[n]])=>`<label><input type="radio" name="grup" value="${k}" ${k==S.grup?"checked":""}><span><svg viewBox="0 0 38 32" aria-hidden="true">${ikon[k]}</svg>${n}</span></label>`).join("");
- const d=a=>Object.fromEntries(a.map(x=>[x,x]));$("baris").innerHTML=radio("baris",d(A.baris),S.baris);$("kolom").innerHTML=radio("kolom",d(A.kolom),S.kolom);
- $("catu").innerHTML=radio("catu",{nyatu:"Nyatu, 1 port",terpisah:"Terpisah, banyak port"},S.catu);$("bahan").innerHTML=radio("bahan",{...d(Object.keys(A.bahan)),Lain:"Lain"},S.bahan);susunForm();tombol();minta();pantau()})();
+ S.lama=!A.cst&&A.cst_lama;$("lama").innerHTML=radio("lama",{baru:"2021 ke atas",lama:"2020 ke bawah"},S.lama?"lama":"baru");
+ $("catu").innerHTML=radio("catu",{nyatu:"Nyatu",terpisah:"Terpisah"},S.catu);$("bahan").innerHTML=[...Object.keys(A.bahan),"Lain"].map(x=>`<option value="${x}">${x}${BAHANKET[x]?", "+BAHANKET[x]:""}</option>`).join("");susunForm();tombol();minta();pantau()})();
 </script></body></html>

@@ -94,7 +94,7 @@ def rancang_patch(jenis, b0, seri=1):
     seri = banyaknya patch berderet pada satu saluran; impedansi tepinya tersambung paralel."""
     baris, kolom = map(int, jenis.split("x"))
     er, tand, h, f0 = b0["er"], b0["tand"], b0["h"], b0["f0"]
-    target = 50 * seri if kolom == 1 else 100   # patch array dicatu saluran 100 ohm
+    target = 50 * seri if baris * kolom == 1 else 100   # patch array dicatu saluran 100 ohm
     kw = 1.0
     while True:
         W = kw * C / (2 * f0) * math.sqrt(2 / (er + 1))
@@ -114,7 +114,7 @@ def periksa_patch(jenis, b):
     tipis = min(v for k, v in P.items() if re.fullmatch(r"w\d+", k))
     if tipis < 0.15:
         stop.append(f"saluran tersempit {tipis:.2f} mm, terlalu tipis untuk dicetak. Pakai papan lebih tebal atau er lebih kecil.")
-    if kolom > 1 and P["dx"] - P["Wp"] < P["w50"] + 4 * b["h"]:
+    if "dx" in P and P["dx"] - P["Wp"] < P["w50"] + 4 * b["h"]:
         stop.append("jarak antar patch terlalu rapat. Pakai papan lebih tipis.")
     if baris > 1 and P["dy"] + P["yj"] - P["Lp"] / 2 < P["w100"] + 2 * b["h"]:
         stop.append("saluran baris atas menabrak patch baris bawah. Kurangi baris atau kolom, atau pakai bahan dengan er lain.")
@@ -124,6 +124,10 @@ def periksa_patch(jenis, b):
         awas.append(f"patch dipersempit menjadi {100 * b['kW']:.0f}% supaya impedansinya cocok.")
     if b["tand"] > 0.01 and baris * kolom > 4:
         awas.append("bahan ini banyak rugi, jadi tambahan elemen banyak hilang di saluran catu. RT5880 atau RO3003 lebih cocok untuk array besar.")
+    if baris * kolom > 32:
+        awas.append(f"{baris * kolom} patch itu besar, jadi simulasinya bisa sangat lama dan butuh banyak RAM.")
+    if baris > 4:
+        awas.append("baris sebanyak ini membuat pita lebih sempit dan arah berkas bergeser kalau frekuensinya berubah.")
     papan_wajar(P, awas, P["Ws"], P["yatas"] - P["ybawah"])
     return stop, awas
 
@@ -152,7 +156,7 @@ def patch(jenis, b0):
         kotak = (-Q["Ws"] / 2, Q["Ws"] / 2, Q["ybawah"], Q["yatas"])
         return {"atas": kontur(op), "bawah": [persegi(*kotak)], "papan": kotak, "h": b["h"], "ybawah": Q["ybawah"]}
 
-    nama = "Microstrip, satu patch" if kolom == 1 else f"Array {jenis}"
+    nama = "Microstrip, satu patch" if baris * kolom == 1 else f"Array {jenis}"
     return {"judul": f"{nama}, {b['nama']}", "f0": b["f0"], "param": param, "b": b, "ukuran": ukuran, "stop": stop, "awas": awas,
             "macro": buat_array.macro(baris, kolom, b, "dibuat lewat BUAT_ANTENA.bat.").replace("farfield (f0)", "farfield (x1)"),
             "frek": "kL", "cocok": ("ry", 0.02, 0.46), "arah": (0, 0), "planar": planar,
@@ -170,7 +174,7 @@ def patch_terpisah(jenis, b0):
 
     Patch dalam satu kolom berderet lewat saluran 1/2 lambda, jadi semuanya sefase dan impedansi tepinya paralel. Salurannya
     50 ohm: makin lebar, makin jauh resonansi lain yang patch-nya saling berlawanan fase."""
-    m, n = map(int, jenis.split("x"))
+    m, n = map(int, jenis.split("x"))        # buat_antena.py membatasi m sampai 4: makin panjang deretnya, makin dekat resonansi lain
     b, eff = rancang_patch("1x1", b0, m)
     d = patch("1x1", {**b, "eff": eff})
     P1 = {k: v for k, v in d["param"] if k not in ("Ws", "yatas")}
