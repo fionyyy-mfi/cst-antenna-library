@@ -49,7 +49,7 @@ from kegunaan import dari_hasil, kegunaan, sifat  # noqa: E402
 from laporan import file_cetak  # noqa: E402
 
 PORT = 8765
-VERSI = "1.7"
+VERSI = "1.7.1"
 # sidik isi program, supaya versi lama yang masih berjalan tidak dikira program yang sama
 SIDIK = hashlib.sha256(b"".join(f.read_bytes() for f in sorted((DASAR / "tools").glob("*.*")) if f.suffix in (".py", ".html", ".vbs"))).hexdigest()[:12]
 CONTOH = DASAR / "docs" / "contoh"

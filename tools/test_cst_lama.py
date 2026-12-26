@@ -14,6 +14,8 @@ log = open("log.txt", "w", encoding="utf-8")
 for _ in sys.stdin:
     op, n, x, isi = Path("perintah.txt").read_bytes().decode("utf-16").split("\r\n", 3)
     log.write(f"{op} {n} {x}\n"); log.flush()
+    if "SpecificHeat" in isi or "Thermal" in isi or "ZoomToStructure" in isi:
+        print("GALAT perintah ini ditolak CST (1000)", flush=True); continue
     if op == "riwayat" and x == "rusak":
         print("GALAT perintah ini ditolak CST (1000)", flush=True); continue
     if op == "simpan" and x:
@@ -48,6 +50,6 @@ with TemporaryDirectory() as t:
         raise SystemExit("perintah yang ditolak CST harus dilaporkan")
     except RuntimeError as e:
         assert "rusak" in str(e) and "ditolak" in str(e), e
-    de.p.stdin.close()
-    de.p.wait()
+    de.tutup()
+    assert de.p.returncode == 0
 print("OK")

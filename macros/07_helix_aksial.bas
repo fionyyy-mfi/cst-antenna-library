@@ -127,7 +127,6 @@ Sub Main ()
     s = s & "    .Rho ""8930.0""" & vbLf
     s = s & "    .ThermalType ""Normal""" & vbLf
     s = s & "    .ThermalConductivity ""401.0""" & vbLf
-    s = s & "    .SpecificHeat ""390"", ""J/K/kg""" & vbLf
     s = s & "    .MetabolicRate ""0""" & vbLf
     s = s & "    .BloodFlow ""0""" & vbLf
     s = s & "    .VoxelConvection ""0""" & vbLf

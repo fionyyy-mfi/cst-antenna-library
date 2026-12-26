@@ -1,4 +1,5 @@
 """Pengganti cst.interface dan cst.results untuk CST 2020 ke bawah, yang belum punya pustaka Python. Lewat COM, dengan cst_lama.vbs."""
+import atexit
 import contextlib
 import locale
 import os
@@ -7,6 +8,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+# sifat panas dan mekanik bahan, dan perintah tampilan: tidak memengaruhi antena, dan sebagian tidak dikenal CST lama
+TIDAK_PERLU = re.compile(r"^\s*(\.(SpecificHeat|Rho|Thermal\w+|MetabolicRate|BloodFlow|VoxelConvection|MechanicsType|YoungsModulus|PoissonsRatio)\b"
+                         r"|Plot\.ZoomToStructure).*\n?", re.M)
 TERBUKA = {}                                    # file .cst -> Proyek
 
 
@@ -33,10 +37,17 @@ class DesignEnvironment:
         self.folder, self.nomor = Path(tempfile.mkdtemp(prefix="buat_antena_")), 0
         self.p = subprocess.Popen(perintah_vbs(), cwd=self.folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        atexit.register(self.tutup)
         self.balasan("membuka CST")
 
     connect_to_any_or_new = classmethod(lambda cls: cls())
     quiet_mode_enabled = contextlib.nullcontext     # sudah diatur di cst_lama.vbs
+
+    def tutup(self):
+        """Melepas CST tanpa menutup jendelanya."""
+        with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+            self.p.stdin.close()
+            self.p.wait(10)
 
     def balasan(self, apa):
         teks = self.p.stdout.readline().decode(locale.getpreferredencoding(False), "replace").strip()
@@ -61,6 +72,9 @@ class Proyek:
 
     def add_to_history(self, judul, kode):
         self.port |= {int(n) for n in re.findall(r'\.PortNumber "(\d+)"', kode)}
+        kode = TIDAK_PERLU.sub("", kode)
+        if not kode.strip():
+            return
         self.de.kirim("riwayat", self.nomor, judul, kode, apa=f"menjalankan \"{judul}\"")
 
     def run_solver(self):
